@@ -743,7 +743,7 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 
     bool enterPressed = ImGui::InputTextWithHint(
         "##NewTagInput", 
-        "New tag...", 
+        "Add tag...", 
         newTagBuffer, 
         IM_ARRAYSIZE(newTagBuffer), 
         ImGuiInputTextFlags_EnterReturnsTrue
@@ -791,6 +791,21 @@ bool EngineGUI::isEyeDropping() {
 	return isInEyeDropperMode;
 }
 
+
+float EngineGUI::getHalfExtentForSelectedInstance(Instance* si, int axis) {
+	if (!si) return 0.5f;
+	vec3 halfExtents = ((SpatialInstance*)si)->getHalfExtents();
+	if (axis == eAxis_X) {
+		return halfExtents.X;
+	}
+	else if (axis == eAxis_Y) {
+		return halfExtents.Y;
+	}
+	else if (axis == eAxis_Z) {
+		return halfExtents.Z;
+	}
+	return 0.5f;
+}
 void EngineGUI::endEyeDropper(int* port) {
 	if (port && isEyeDropperValidAndOfType(eyeDropperSpecificType)) {
 		*port = eyeDropperId;
@@ -1091,6 +1106,8 @@ void EngineGUI::setAxisMovementMode(bool isMoving) {
 			vec3 worldAxis = (si->getWorldRotationMatrix() * vec3::axis(axisSelected)).smag(1.0f);
 			vec3 worldScale = si->getWorldScale();
 
+
+			kScaleHalfExtent = getHalfExtentForSelectedInstance(si, axisSelected);
 			gizmoStartSize = fmaxf(axisRef(worldScale, axisSelected) * kScaleHalfExtent * 2.0f, kMinScaleSize);
 			originalObjectAxis = worldAxis * (float)gizmoScaleSign;       // points from fixed face toward grabbed face
 			gizmoFixedPoint = center - originalObjectAxis * (gizmoStartSize * 0.5f);
@@ -1212,7 +1229,7 @@ void EngineGUI::updateGizmoObjectRotate() {
 	mat3 D = mat3::axisAngleToMat3(originalObjectAxis, delta);
 	mat3 newWorld = D * gizmoStartWorldRot;
 	mat3 newLocal = gizmoParentRotation.transposed() * newWorld;
-	si->rotation = newLocal.toEuler();
+	si->rotation = newLocal.toEulerYXZ();
 }
 void EngineGUI::updateGizmoObjectTranslate() {
 
@@ -1297,7 +1314,7 @@ void EngineGUI::DrawScaleGizmo(Instance* s) {
 
 	Camera* cam = Scene::getCurrentCamera();
 	anchor->position = si->getWorldPosition();
-	anchor->rotation = si->getWorldRotationMatrix().toEuler(); // scaling always follows the object's own axes
+	anchor->rotation = si->getWorldRotationMatrix().toEulerYXZ(); // scaling always follows the object's own axes
 	anchor->scale = vec3(1.0f, 1.0f, 1.0f);
 
 	vec3 half = si->getWorldScale() * kScaleHalfExtent;

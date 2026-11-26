@@ -162,4 +162,6 @@ public:
 
 	virtual void makeActive();
 	virtual void makeInactive();
+
+	virtual vec3 getHalfExtents();
 };

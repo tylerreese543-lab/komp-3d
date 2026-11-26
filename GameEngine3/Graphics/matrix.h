@@ -80,7 +80,7 @@ struct vec3 {
 	inline vec3 operator+ (const vec3& r) const {
 		return vec3(X + r.X, Y + r.Y, Z + r.Z);
 	}
-	inline vec3 operator - (const vec3& r) const {
+	inline vec3 operator - (vec3 r) const {
 		return vec3(X - r.X, Y - r.Y, Z - r.Z);
 	}
 	inline vec3 operator - () const {
@@ -310,7 +310,22 @@ struct mat3 {
 		return e;
 	}
 
-
+	vec3 toEulerYXZ() const {
+		vec3 e;
+		float sx = m[2][1];
+		if (sx > 1.0f) sx = 1.0f;
+		if (sx < -1.0f) sx = -1.0f;
+		e.X = asinf(sx);
+		if (fabsf(sx) < 0.9999f) {
+			e.Y = atan2f(-m[2][0], m[2][2]);
+			e.Z = atan2f(-m[0][1], m[1][1]);
+		}
+		else { // gimbal lock: fold roll into yaw
+			e.Y = atan2f(m[0][2], m[0][0]);
+			e.Z = 0.0f;
+		}
+		return e;
+	}
 	static mat3 axisAngleToMat3(const vec3& a, float ang) {
 		float c = cosf(ang), s = sinf(ang), t = 1.0f - c;
 		return mat3(

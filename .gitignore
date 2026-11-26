@@ -364,3 +364,4 @@ FodyWeavers.xsd
 /GameEngine3/assets
 /GameEngine3/saves
 GameEngine3/imgui.ini
+GameEngine3/scene.bin

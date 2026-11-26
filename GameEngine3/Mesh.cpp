@@ -864,3 +864,15 @@ void Mesh::makeInactive() {
 	render_objects.erase(getId());
 	SpatialInstance::makeInactive();
 }
+
+vec3 Mesh::getHalfExtents() {
+
+
+	if (getInstanceById(geometry)) {
+		Geometry* g = (Geometry*)getInstanceById(geometry);
+		if (g) {
+			return (g->boundingBoxMax - g->boundingBoxMin) * 0.5f;
+		}
+	}
+	return vec3(0.5f, 0.5f, 0.5f);
+}

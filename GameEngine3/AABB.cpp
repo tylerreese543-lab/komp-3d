@@ -418,3 +418,7 @@ void Collision3D::makeInactive() {
 	allCollisionBoxes.erase(getId());
 	SpatialInstance::makeInactive();
 }
+
+vec3 Collision3D::getHalfExtents() {
+	return vec3(0.5, 0.5, 0.5);
+}

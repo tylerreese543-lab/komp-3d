@@ -39,5 +39,7 @@ public:
 	virtual int getNumSaveBytes();
 
 	mat3 getWorldRotationMatrix();
+
+	virtual vec3 getHalfExtents();
 };
 

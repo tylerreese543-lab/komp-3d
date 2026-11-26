@@ -67,6 +67,8 @@ public:
 	virtual void makeInactive();
 
 	void debugRender();
+
+	virtual vec3 getHalfExtents();
 };
 
 //TODO: derive Collison2D from SpatialInstance;

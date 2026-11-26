@@ -142,3 +142,7 @@ int SpatialInstance::loadInstanceFromFile(void* data, int off) {
 int SpatialInstance::getNumSaveBytes() {
 	return Instance::getNumSaveBytes() + sizeof(vec3) * 3;
 }
+
+vec3 SpatialInstance::getHalfExtents() {
+	return scale * 0.5f;
+}

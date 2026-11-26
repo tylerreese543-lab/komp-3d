@@ -61,6 +61,8 @@ public:
 	static void DrawInspectorNode();
 	static void DrawRightClickVoidContextMenuNode();
 
+	static float getHalfExtentForSelectedInstance(Instance* si, int axis);
+
 
 	static float gizmoSnapPhysical; //How much do we snap on translate/scaling
 	static float gizmoSnapOrientation; //How much do we snap on rotation
