@@ -681,6 +681,24 @@ void LuaResource::InitializeLua() {
 		"Intensity", &Light::intensity
 	);
 
+	auto JSONObjectType = lua.new_usertype<JSONObject>(JSONObject::luaExpName,
+		"new", sol::factories([](sol::this_state ts) {
+			return JSONObject();
+		}),
+
+		sol::meta_function::index, &LuaResource::__JSONIndex,
+		sol::meta_function::new_index, &LuaResource::__JSONNewIndex,
+		sol::meta_function::to_string, [](JSONObject& self) {
+			return self.toStringPretty();
+		},
+
+		sol::meta_function::length, [](JSONObject& self) {
+			return self.length();
+		},
+
+		"Save", &JSONObject::saveToFile,
+		"Load", &JSONObject::loadFromFile
+	);
 	//This freaking blows, but it works i guess
 	InstanceType[sol::meta_function::index] =			&LuaResource::__luaIndex;
 	ResourceType[sol::meta_function::index] =			&LuaResource::__luaIndex;
@@ -735,6 +753,79 @@ sol::object LuaResource::__luaIndex(Instance* self, sol::this_state ts, const st
 #endif
 	return sol::make_object(ts, sol::nil);
 }
+sol::object LuaResource::__JSONIndex(JSONObject& self, sol::this_state ts, sol::stack_object key) {
+
+	std::string strKey;
+	if (key.is<std::string>()) {
+		strKey = key.as<std::string>();
+	}
+	else if (key.is<int>()) {
+		strKey = std::to_string(key.as<int>() - 1);
+	}
+
+	if (lua[JSONObject::luaExpName][strKey].valid()) {
+		//printf("Found pre method %s\n", key.c_str());
+		return lua[JSONObject::luaExpName][strKey];
+	}
+
+	return sol::make_object(ts, self[strKey]);
+	//if all else fails , return nil
+
+
+#ifdef _DEBUG
+	printf("LuaRuntimeError: Could not find key '%s'\n", strKey.c_str());
+#endif
+	return sol::make_object(ts, sol::nil);
+}
+
+void LuaResource::__JSONNewIndex(JSONObject& self, sol::stack_object key, sol::stack_object value) {
+	std::string strKey;
+	if (key.is<std::string>()) {
+		strKey = key.as<std::string>();
+	}
+	else if (key.is<int>()) {
+		strKey = std::to_string(key.as<int>() - 1);
+	}
+	self[strKey] = luaToJSON(value);
+}
+
+nlohmann::json LuaResource::luaToJSON(sol::object o) {
+	switch (o.get_type()) {
+	case sol::type::nil:     return nullptr;
+	case sol::type::boolean: return o.as<bool>();
+	case sol::type::string:  return o.as<std::string>();
+	case sol::type::number: {
+		double d = o.as<double>();
+		return (d == (long long)d) ? nlohmann::json((long long)d) : nlohmann::json(d);
+	}
+	case sol::type::table: {
+		sol::table t = o.as<sol::table>();
+		size_t n = t.size();                       // sequence length
+		size_t count = 0;
+		for (auto& kv : t) { (void)kv; count++; }
+		if (n > 0 && n == count) {                 // pure sequence -> array
+			nlohmann::json arr = nlohmann::json::array();
+			for (size_t i = 1; i <= n; i++) arr.push_back(luaToJSON(t[i]));
+			return arr;
+		}
+		nlohmann::json obj = nlohmann::json::object();
+		for (auto& kv : t) obj[kv.first.as<std::string>()] = luaToJSON(kv.second);
+		return obj;
+	}
+	default: return nullptr;                       // functions, userdata, etc. are unsupported
+	}
+}
+
+sol::object LuaResource::JSONToLua(JSONObject && node, sol::this_state ts) {
+	const nlohmann::json* j = node.getData();
+	if (!j || j->is_null())     return sol::nil;
+	if (j->is_boolean())        return sol::make_object(lua, j->get<bool>());
+	if (j->is_number_integer()) return sol::make_object(lua, j->get<long long>());
+	if (j->is_number())         return sol::make_object(lua, j->get<double>());
+	if (j->is_string())         return sol::make_object(lua, j->get<std::string>());
+	return sol::make_object(lua, std::move(node));   // object or array -> proxy
+}
+
 void LuaResource::loadFromFile(std::string filepath) {
 	loaded = true;
 	filePath = filepath;

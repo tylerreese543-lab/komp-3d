@@ -11,6 +11,7 @@
 #include "SoundInstance.h"
 #include "Stream.h"
 #include "Light.h"
+#include "JSONResource.h"
 int main() {
 
 	Instance::registerHierarchy();
@@ -272,7 +273,6 @@ int main() {
 	renderQuad->isFramebuffer = true;
 	glfwSetFramebufferSizeCallback(graphics->window, &graphics->resizeFramebufferCallback);
 	Light::bindLightsToRender();
-
 
 	while (graphics->shouldOpenWindow()) {
 

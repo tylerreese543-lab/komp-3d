@@ -2,6 +2,7 @@
 #include "GameInstance.h"
 #include "Resource.h"
 #include "ScriptEvent.h"
+#include "JSONResource.h"
 class LuaResource : public Resource {
 public:
 	static sol::state lua;
@@ -23,7 +24,13 @@ public:
 	virtual void update(float deltaTime, bool isStudio);
 
 	static sol::object __luaIndex(Instance* self, sol::this_state ts, const std::string& key);
+	//JSON uses stack-objects because it can have non-string keys
+	static sol::object __JSONIndex(JSONObject& self, sol::this_state ts, sol::stack_object key);
+	static void __JSONNewIndex(JSONObject& self, sol::stack_object key, sol::stack_object value);
+	static int __JSONLength(JSONObject& self);
 
+	static nlohmann::json luaToJSON(sol::object obj);
+	static sol::object JSONToLua(JSONObject&& json, sol::this_state ts);
 	virtual int saveInstanceToFile(FILE* file);
 	virtual int loadInstanceFromFile(void* data, int off = 0);
 	virtual int getNumSaveBytes();
