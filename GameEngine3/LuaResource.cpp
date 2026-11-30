@@ -682,9 +682,17 @@ void LuaResource::InitializeLua() {
 	);
 
 	auto JSONObjectType = lua.new_usertype<JSONObject>(JSONObject::luaExpName,
-		"new", sol::factories([](sol::this_state ts) {
-			return JSONObject();
-		}),
+		"new", sol::factories(
+			[](sol::this_state ts) {
+				return JSONObject();
+			},
+			[](sol::this_state ts, std::string jsonString) {
+				return JSONObject(jsonString);
+			},
+			[](sol::this_state ts, sol::object obj) {
+				return JSONObject(LuaResource::luaToJSON(obj));
+			}
+			),
 
 		sol::meta_function::index, &LuaResource::__JSONIndex,
 		sol::meta_function::new_index, &LuaResource::__JSONNewIndex,
@@ -699,6 +707,22 @@ void LuaResource::InitializeLua() {
 		"Save", &JSONObject::saveToFile,
 		"Load", &JSONObject::loadFromFile
 	);
+
+	auto JSONResourceType = lua.new_usertype<JSONResource>(getInstanceNameFromType(InstanceType_JSONResource),
+		sol::base_classes, sol::bases<Resource, Instance>(),
+		"new", sol::factories([](sol::this_state ts) {
+			return InstanceToSolObj(ts, new JSONResource());
+		}),
+		"Data", sol::property(
+			[](JSONResource* self, sol::this_state ts) {
+				return self->getJSON();
+			},
+			[](JSONResource* self, sol::this_state ts, JSONObject obj) {
+				self->getJSON() = obj;
+			}
+		)
+	);
+
 	//This freaking blows, but it works i guess
 	InstanceType[sol::meta_function::index] =			&LuaResource::__luaIndex;
 	ResourceType[sol::meta_function::index] =			&LuaResource::__luaIndex;
@@ -725,6 +749,7 @@ void LuaResource::InitializeLua() {
 	AudioType[sol::meta_function::index] =				&LuaResource::__luaIndex;
 	FolderType[sol::meta_function::index] =				&LuaResource::__luaIndex;
 	PointLightType[sol::meta_function::index] =			&LuaResource::__luaIndex;
+	JSONResourceType[sol::meta_function::index] =		&LuaResource::__luaIndex;
 	
 }
 LuaResource::~LuaResource() {

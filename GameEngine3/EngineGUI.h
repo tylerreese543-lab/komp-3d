@@ -15,7 +15,7 @@ class EngineGUI {
 	}
 	static pugi::xml_document tooltipsXML;
 	static bool wasXMLSuccessful;
-	static const int EDITOR_ADD_INSTANCE[19];
+	static const int EDITOR_ADD_INSTANCE[20];
 	static void DrawInspectorPanel(Instance* inst);
 	static std::string selectedInstanceHash;
 	static std::vector<std::string> tooltipStrings;

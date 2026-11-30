@@ -273,7 +273,6 @@ int main() {
 	renderQuad->isFramebuffer = true;
 	glfwSetFramebufferSizeCallback(graphics->window, &graphics->resizeFramebufferCallback);
 	Light::bindLightsToRender();
-
 	while (graphics->shouldOpenWindow()) {
 
 		if (((glfwGetTime() - graphics->lastFrameTime) < (1.0 / (float)graphics->targetFPS)) && graphics->limitFPS) continue;
@@ -287,6 +286,8 @@ int main() {
 		ImGui::NewFrame();
 
 #ifdef _DEBUG
+
+		ImGui::SetMouseCursor(ImGuiMouseCursor_Arrow);
 		{
 			ImGui::Begin("Scene Hierarchy");
 
@@ -365,27 +366,6 @@ int main() {
 		}
 
 		Light::updateLightsToUBO();
-		/*
-			old pipeline
-
-			Render all of the data to the G-Buffer to FBO 1
-			Render quad with super fancy lighting to the screene
-		*/
-		/*
-		TODO: change render pipeline
-
-		2 FBOS (one for lighting, one for post-process)
-		Render all G-Buffer data to FBO 1 for lit objects only
-		Render quad to FBO 2 with lighting pass shader
-
-		Copy ONLY depth to FBO 2
-		Render all unlit objects (objects that are customly shaded) to FBO 2
-		Render all transparent unlit/lit objects to main FBO 2
-		Render quad again to FBO 0 with post-processing pass
-
-		*/
-		//printf("%s\n", std::string(EngineGUI::mouseRayDirection).c_str());
-
 		Mesh::setMeshDrawCallGroups();
 		Scene::getCurrentScene()->getCamera()->updateMatrices();
 		glBindVertexArray(0);

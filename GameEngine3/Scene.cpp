@@ -462,6 +462,15 @@ Instance* Scene::newInstanceFromType(int type) {
 	case InstanceType_PointLight:
 		inst = new Light();
 		break;
+	case InstanceType_Spatial:
+		inst = new SpatialInstance();
+		break;
+	case InstanceType_Resource:
+		inst = new Resource();
+		break;
+	case InstanceType_JSONResource:
+		inst = new JSONResource();
+		break;
 	default:
 		debug_log("Error creating new Instance: unknown instance type %d\n", type);
 		return nullptr;

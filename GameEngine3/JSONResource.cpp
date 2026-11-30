@@ -6,17 +6,22 @@ std::set<JSONObject*> JSONObject::rootObjects;
 const std::string JSONObject::luaExpName = "JSON";
 JSONResource::JSONResource() : Resource() {
 	name = "JSONResource";
-	type = InstanceType_Resource;
+	type = InstanceType_JSONResource;
 }
 JSONObject::JSONObject(nlohmann::json _data) : JSONObject() {
 	setData(_data);
 }
 void JSONResource::loadFromFile(std::string filepath) {	
-	filePath = filepath;
+	if ("" != filepath) {
+		filePath = filepath;
+	}
 	getJSON().loadFromFile(filePath);
 }
 
 void JSONResource::saveToFile(std::string filepath) {
+	if ("" != filepath) {
+		filePath = filepath;
+	}
 	getJSON().saveToFile(filePath);
 }
 
@@ -125,14 +130,20 @@ void JSONObject::loadFromFile(std::string filepath) {
 	fseek(file, 0, SEEK_END);
 	long fileSize = ftell(file);
 	fseek(file, 0, SEEK_SET);
-	std::vector<char> buffer(fileSize + 1);
+	char* buffer = new char[fileSize + 1];
 	buffer[fileSize] = '\0';
-	fread(buffer.data(), 1, fileSize, file);
+	fread(buffer, 1, fileSize, file);
 	fclose(file);
+	loadFromString(buffer);
+	delete[] buffer;
+}
+
+void JSONObject::loadFromString(std::string jsonString) {
+
 	try {
-		setData(nlohmann::json::parse(buffer.data()));
+		setData(nlohmann::json::parse(jsonString));
 	} catch (const nlohmann::json::parse_error& e) {
-		//debug_log("Failed to parse JSON file '%s': %s\n", filepath.c_str(), e.what());
+		debug_log("Failed to parse JSON string: %s\n", e.what());
 	}
 }
 
@@ -144,6 +155,8 @@ JSONObject& JSONResource::getJSON() {
 Instance* JSONResource::clone_this() {
 	JSONResource* newRes = new JSONResource();
 	newRes->json = json;
+	newRes->autoLoadFromFile = autoLoadFromFile;
+	newRes->saveJSONToInstance = saveJSONToInstance;
 	newRes->json.makeRoot();
 	return newRes;
 }
@@ -187,4 +200,53 @@ void JSONObject::saveToFile(std::string filepath) {
 	std::string str = toStringPretty();
 	fwrite(str.c_str(), sizeof(char), str.size(), file);
 	fclose(file);
+}
+
+int JSONResource::saveInstanceToFile(FILE* file) {
+	int offset = 0;
+	offset += Resource::saveInstanceToFile(file);
+	offset += fwrite(&autoLoadFromFile, sizeof(bool), 1, file);
+	offset += fwrite(&saveJSONToInstance, sizeof(bool), 1, file);
+	
+	if (saveJSONToInstance) {
+		offset += write_str(file, getJSON().toString());
+	}
+	else {
+		offset += write_str(file, "");
+	}
+	return offset;
+}
+
+int JSONResource::loadInstanceFromFile(void* data, int off) {
+	int o = off;
+	o += Resource::loadInstanceFromFile(data, o);
+	autoLoadFromFile = *(bool*)offset(data, o);
+	o += sizeof(bool);
+	saveJSONToInstance = *(bool*)offset(data, o);
+	o += sizeof(bool);
+	int jsonStringLength = *(int*)offset(data, o);
+	o += sizeof(int);
+	if (jsonStringLength > 0 && !autoLoadFromFile) {
+		char* jsonStringData = (char*)offset(data, o);
+		std::string jsonString(jsonStringData, jsonStringLength);
+		getJSON().loadFromString(jsonString);
+	}
+	else {
+		loadFromFile(filePath);
+	}
+	o += jsonStringLength;
+	return o - off;
+}
+
+int JSONResource::getNumSaveBytes() {
+	int size = Resource::getNumSaveBytes();
+	size += sizeof(bool); // autoLoadFromFile
+	size += sizeof(bool); // saveJSONToInstance
+	if (saveJSONToInstance) {
+		size += strs_s(getJSON().toString());
+	}
+	else {
+		size += strs_s(""); // empty string length
+	}
+	return size;
 }

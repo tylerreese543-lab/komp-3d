@@ -21,6 +21,7 @@ void Instance::registerHierarchy() {
 	{InstanceType_LuaResource, InstanceType_Resource},
 	{InstanceType_ShaderResource, InstanceType_Resource},
 	{InstanceType_ImageResource, InstanceType_Resource},
+	{InstanceType_JSONResource, InstanceType_Resource},
 	{InstanceType_Value, InstanceType_Base},
 
 	{InstanceType_IntegerValue, InstanceType_Value},
@@ -82,6 +83,7 @@ const std::string Instance::instanceTypeNames[Instance::InstanceType_Count] = {
 	"Folder",
 	"PointLight",
 	"Spatial",
+	"JSONResource"
 };
 Instance::Instance() {
 	instanceId = -1;
@@ -260,6 +262,15 @@ void* offset(void* ptr, size_t offset) {
 	return (void*)((char*)ptr + offset);
 }
 
+int write_str(FILE* file, std::string str) {
+	int length = str.size() + 1;
+	fwrite(&length, sizeof(int), 1, file);
+	fwrite(str.c_str(), sizeof(char), length, file);
+	return sizeof(int) + length * sizeof(char);
+}
+size_t strs_s(std::string str) {
+	return sizeof(int) + ((str.size() + 1) * sizeof(char));
+}
 Instance* Instance::registerInstance(Instance* inst, bool clone) {
 	if (inst->registered == false || clone) {
 		inst->registered = true;

@@ -28,6 +28,7 @@ public:
 	JSONObject();
 	JSONObject(const JSONObject& other);
 	void loadFromFile(std::string filepath);
+	void loadFromString(std::string jsonString);
 	void saveToFile(std::string filepath);
 	void deriveFrom(JSONObject* parent, std::string key);
 
@@ -60,13 +61,28 @@ class JSONResource : public Resource
 {
 
 public:
+
+	//Automatically loads a JSON file when scene is loaded from file
+	bool autoLoadFromFile;
+
+	/*
+	If true, the JSON data will be saved to the instance when the scene is saved, and will be auto-loaded for later use. 
+	This eliminates requirement for filepaths to load JSON data.
+
+	Loading internally does not take priority over file loading, so if a file is specified, it will be loaded instead of the internal data.
+	*/
+	bool saveJSONToInstance;
 	JSONObject json;
 	JSONResource();
 
 
 	JSONObject& getJSON();
-	void loadFromFile(std::string filepath);
-	void saveToFile(std::string filepath);
+	void loadFromFile(std::string filepath = "");
+	void saveToFile(std::string filepath = "");
 
 	virtual Instance* clone_this();
+
+	virtual int saveInstanceToFile(FILE* file);
+	virtual int loadInstanceFromFile(void* data, int off = 0);
+	virtual int getNumSaveBytes();
 };

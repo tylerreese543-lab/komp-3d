@@ -74,7 +74,8 @@ const int EngineGUI::EDITOR_ADD_INSTANCE[] = {
 	Instance::InstanceType_BooleanValue,
 	Instance::InstanceType_Vector3Value,
 	Instance::InstanceType_InstanceValue,
-	Instance::InstanceType_PointLight
+	Instance::InstanceType_PointLight,
+	Instance::InstanceType_JSONResource,
 };
 
 const std::string EngineGUI::placeholderNoInstance = "No instance selected";
@@ -177,6 +178,8 @@ void EngineGUI::DrawHierarchyNode(Instance* instance) {
 		int node_id = instance->getId();
 		ImGui::SetDragDropPayload("SCENE_NODE", &node_id, sizeof(int));
 		ImGui::Text("Moving %s", instance->name.c_str());
+
+		ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 		ImGui::EndDragDropSource();
 	}
 
@@ -249,8 +252,8 @@ void EngineGUI::DrawHierarchyNode(Instance* instance) {
 
 void EngineGUI::DrawInspectorNode() {
 	// Check if we have a valid selection string
-
 	if (isEyeDropping()) {
+		ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
 		//ImGui::TextDisabled("Click on an object in the Hierarchy to select it as the target.");
 	}
 	if (!selectedInstanceHash.empty()) {
@@ -577,6 +580,11 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 					ShaderProgram* imgRes = (ShaderProgram*)inst;
 					imgRes->createProgram();
 				}
+
+				if (inst->type == Instance::InstanceType_JSONResource) {
+					JSONResource* imgRes = (JSONResource*)inst;
+					imgRes->loadFromFile(m->filePath.c_str());
+				}
 			}
 			renderTooltipForItem(IDS_IATTR_FILEPATH);
 			if (inst->type == Instance::InstanceType_ImageResource) {
@@ -592,6 +600,17 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 				}
 			}
 
+			if (inst->type == Instance::InstanceType_JSONResource) {
+				JSONResource* m = (JSONResource*)inst;
+
+				std::string jsonPreview = m->getJSON().toStringPretty();
+				ImGui::InputTextMultiline("JSON Data", &jsonPreview);
+				if (ImGui::IsItemDeactivatedAfterEdit()) {
+					m->getJSON().loadFromString(jsonPreview);
+				}
+				ImGui::Checkbox("Save JSON To Scene", &m->saveJSONToInstance);
+				ImGui::Checkbox("Auto Load JSON From File", &m->autoLoadFromFile);
+			}
 			if (inst->type == Instance::InstanceType_ShaderResource) {
 				ShaderResource* m = (ShaderResource*)inst;
 				if (newInstanceSelected) {
