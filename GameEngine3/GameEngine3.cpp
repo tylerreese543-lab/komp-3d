@@ -65,7 +65,7 @@ int main() {
 	pp_shader->name = "PostProcessingShader";
 	scene->renderShader = pp_shader->getId();
 
-		Material* GizmoMaterialX = new Material();
+	Material* GizmoMaterialX = new Material();
 	GizmoMaterialX->setShader(nullptr);
 	GizmoMaterialX->diffuseColor = vec4(1, 0, 0, 0.5);
 	GizmoMaterialX->isEditorIntrinsic = true;

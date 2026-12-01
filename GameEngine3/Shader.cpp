@@ -297,6 +297,8 @@ ShaderProgram::ShaderProgram() : Resource() {
 	setDefaultShaderUniform(eSUniform_CurrentTime,					"u_CurrentTime");
 	setDefaultShaderUniform(eSUniform_Text_Font,					"tx_TextGlyphs");
 	setDefaultShaderUniform(eSUniform_Material_Roughness,			"m_Roughness");
+	setDefaultShaderUniform(eSUniform_Material_TriplanarMappingEnabled,			"m_TriplanarMappingEnabled");
+	setDefaultShaderUniform(eSUniform_Material_TriplanarMappingScale,			"m_TriplanarMappingScale");
 
 	setDefaultMaterialTexture(eMaterialTexture_Diffuse,				"t_Diffuse");
 	setDefaultMaterialTexture(eMaterialTexture_AmbientOcclusion,	"t_AmbientOcclusion");
@@ -560,13 +562,13 @@ void ShaderProgram::setUniform4f(std::string uniform, float f0, float f1, float 
 	glUniform4f(U(uniform), f0, f1, f2, f3);
 }
 void ShaderProgram::setUniform2f(std::string uniform, vec2 v) {
-	glUniform2f(U(uniform), v.X, v.Y);
+	setUniform2f(uniform, v.X, v.Y);
 }
 void ShaderProgram::setUniform3f(std::string uniform, vec3 v) {
-	glUniform3f(U(uniform), v.X, v.Y, v.Z);
+	setUniform3f(uniform, v.X, v.Y, v.Z);
 }
 void ShaderProgram::setUniform4f(std::string uniform, vec4 v) {
-	glUniform4f(U(uniform), v.X, v.Y, v.Z, v.W);
+	setUniform4f(uniform, v.X, v.Y, v.Z, v.W);
 }
 void ShaderProgram::setUniformSMat(std::string uniform, const float* fv, bool transposed, int size) {
 	switch (size) {
@@ -583,6 +585,39 @@ void ShaderProgram::setUniformSMat(std::string uniform, const float* fv, bool tr
 		break;
 	}
 }
+
+void ShaderProgram::setUniform1i(int id, int f0) {
+	setUniform1i(shaderUniformNames[id], f0);
+}
+void ShaderProgram::setUniform1f(int id, float f0) {
+	setUniform1f(shaderUniformNames[id], f0);
+}
+void ShaderProgram::setUniform2f(int id, float f0, float f1) {
+	setUniform2f(shaderUniformNames[id], f0, f1);
+}
+void ShaderProgram::setUniform3f(int id, float f0, float f1, float f2) {
+	setUniform3f(shaderUniformNames[id], f0, f1, f2);
+}
+void ShaderProgram::setUniform4f(int id, float f0, float f1, float f2, float f3) {
+	setUniform4f(shaderUniformNames[id], f0, f1, f2, f3);
+}
+
+void ShaderProgram::setUniform2f(int id, vec2 v) {
+	setUniform2f(shaderUniformNames[id], v);
+}
+
+void ShaderProgram::setUniform3f(int id, vec3 v) {
+	setUniform3f(shaderUniformNames[id], v);
+}
+
+void ShaderProgram::setUniform4f(int id, vec4 v) {
+	setUniform4f(shaderUniformNames[id], v);
+}
+
+void ShaderProgram::setUniformSMat(int id, const float* fv, bool transposed, int size) {
+	setUniformSMat(shaderUniformNames[id], fv, transposed, size);
+}
+
 
 void ShaderProgram::setCameraUniforms(Camera* camera) {
 	if (!camera) return;

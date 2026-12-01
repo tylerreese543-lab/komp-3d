@@ -144,5 +144,5 @@ int SpatialInstance::getNumSaveBytes() {
 }
 
 vec3 SpatialInstance::getHalfExtents() {
-	return scale * 0.5f;
+	return 0.5f;
 }

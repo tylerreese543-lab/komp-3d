@@ -104,9 +104,13 @@ void Material::applyMaterial() {
 		}
 	}
 
-	program->setUniform4f(program->shaderUniformNames[eSUniform_Material_DiffuseColor], diffuseColor);
-	program->setUniform1i(program->shaderUniformNames[eSUniform_Material_Specularity], specularity);
-	program->setUniform1f(program->shaderUniformNames[eSUniform_Material_Roughness], roughness);
+	program->setUniform4f(eSUniform_Material_DiffuseColor, diffuseColor);
+	program->setUniform1i(eSUniform_Material_Specularity, specularity);
+	program->setUniform1f(eSUniform_Material_Roughness, roughness);
+
+	program->setUniform1i(eSUniform_Material_TriplanarMappingEnabled, triplanarMapping ? 1 : 0);
+	//Send reciprocal of scale to shader instead of calculating it in the shader, to save a division operation per pixel
+	program->setUniform1f(eSUniform_Material_TriplanarMappingScale, 1.0f / triplanarScale);
 }
 void Material::applyMaterialFramebuffer() {
 	
@@ -204,6 +208,8 @@ int Material::saveInstanceToFile(FILE* file) {
 	fwrite(textureUseFlags, sizeof(bool), eMaterialTexture_MAX, file);
 	fwrite(&isTransparent, sizeof(bool), 1, file);
 	fwrite(&isLit, sizeof(bool), 1, file);
+	fwrite(&triplanarMapping, sizeof(bool), 1, file);
+	fwrite(&triplanarScale, sizeof(float), 1, file);
 	return 0; //TODO: return the size of the data written to the file
 }
 
@@ -226,11 +232,15 @@ int Material::loadInstanceFromFile(void* data, int off) {
 	o += sizeof(bool);
 	isLit = *(bool*)offset(data, o);
 	o += sizeof(bool);
+	triplanarMapping = *(bool*)offset(data, o);
+	o += sizeof(bool);
+	triplanarScale = *(float*)offset(data, o);
+	o += sizeof(float);
 	return o - off; // Return the number of bytes read
 }
 
 int Material::getNumSaveBytes() {
-	return Instance::getNumSaveBytes() + sizeof(vec4) + sizeof(float) + (sizeof(int) * 2) + (sizeof(int) * eMaterialTexture_MAX) + (sizeof(bool) * eMaterialTexture_MAX) + (2 * sizeof(bool));
+	return Instance::getNumSaveBytes() + sizeof(vec4) + (2 * sizeof(float)) + (sizeof(int) * 2) + (sizeof(int) * eMaterialTexture_MAX) + (sizeof(bool) * eMaterialTexture_MAX) + (3 * sizeof(bool));
 }
 
 void Material::finalizeLoad(inst_conv_map* conversionMap) {

@@ -216,9 +216,7 @@ void EngineGUI::DrawHierarchyNode(Instance* instance) {
 			Instance::destroyQueue.insert(instance);
 		}
 		if (ImGui::MenuItem("Insert Object")) {
-			isModalAddInstanceOpen = true;
-			search[0] = '\0'; // Clear search text whenever they click add
-			instanceAddParentId = instance->getId();
+			OpenAddInstanceModal(instance->getId());
 		}
 
 		ImGui::EndPopup();
@@ -377,7 +375,7 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 				endEyeDropper(&m->renderShader);
 			}
 
-			
+
 
 			DrawEyeDropper("Start Camera", m, m->startCamera, 2, -1, Instance::InstanceType_Camera);
 			DrawEyeDropper("Output Shader", m, m->renderShader, 3, -1, Instance::InstanceType_ShaderProgram);
@@ -481,9 +479,11 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 					debug_log("Eye dropper completed for target %d\n", i);
 					if (isEyeDropperValidAndOfType(Instance::InstanceType_ImageResource)) {
 						m->setTextureById(eyeDropperId, i);
+						m->textureUseFlags[i] = true;
 					}
 					else {
 						m->setTextureById(-1, i);
+						m->textureUseFlags[i] = false;
 					}
 					endEyeDropper(nullptr);
 				}
@@ -525,6 +525,8 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 
 			ImGui::Checkbox("Transparent", &(m->isTransparent));
 			ImGui::Checkbox("Lit", &(m->isLit));
+			ImGui::Checkbox("Triplanar Mapping", &(m->triplanarMapping));
+			ImGui::SliderFloat("Triplanar Scale", &(m->triplanarScale), 0.01f, 10.0f);
 		}
 		if (inst->type == Instance::InstanceType_PointLight) {
 			Light* m = (Light*)inst;
@@ -735,37 +737,37 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 			inst->removeTag(tags[indexToRemove]);
 		}
 
-		    ImGui::Spacing();
+		ImGui::Spacing();
 
-    // --- Add New Tag Input + Button ---
-    static char newTagBuffer[64] = "";
-    
-    // Make the input box fill available width minus the "Add" button width
-    float addButtonWidth = ImGui::CalcTextSize("Add").x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x;
-    ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - addButtonWidth);
+		// --- Add New Tag Input + Button ---
+		static char newTagBuffer[64] = "";
 
-    bool enterPressed = ImGui::InputTextWithHint(
-        "##NewTagInput", 
-        "Add tag...", 
-        newTagBuffer, 
-        IM_ARRAYSIZE(newTagBuffer), 
-        ImGuiInputTextFlags_EnterReturnsTrue
-    );
+		// Make the input box fill available width minus the "Add" button width
+		float addButtonWidth = ImGui::CalcTextSize("Add").x + ImGui::GetStyle().FramePadding.x * 2.0f + ImGui::GetStyle().ItemSpacing.x;
+		ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - addButtonWidth);
 
-    ImGui::SameLine();
-    bool addClicked = ImGui::Button("Add");
+		bool enterPressed = ImGui::InputTextWithHint(
+			"##NewTagInput",
+			"Add tag...",
+			newTagBuffer,
+			IM_ARRAYSIZE(newTagBuffer),
+			ImGuiInputTextFlags_EnterReturnsTrue
+		);
 
-    // Submit when either "Add" is clicked or Enter is pressed
-    if ((enterPressed || addClicked) && newTagBuffer[0] != '\0') {
-        std::string newTag(newTagBuffer);
+		ImGui::SameLine();
+		bool addClicked = ImGui::Button("Add");
 
-        inst->addTag(newTag);
+		// Submit when either "Add" is clicked or Enter is pressed
+		if ((enterPressed || addClicked) && newTagBuffer[0] != '\0') {
+			std::string newTag(newTagBuffer);
 
-        newTagBuffer[0] = '\0'; // Clear input box
-        if (enterPressed) {
-            ImGui::SetKeyboardFocusHere(-1); // Keep focus in the box for rapid entry
-        }
-    }
+			inst->addTag(newTag);
+
+			newTagBuffer[0] = '\0'; // Clear input box
+			if (enterPressed) {
+				ImGui::SetKeyboardFocusHere(-1); // Keep focus in the box for rapid entry
+			}
+		}
 	}
 
 
@@ -880,7 +882,7 @@ void EngineGUI::DrawAddInstanceModalNode() {
 				// Render matching types as selectable items
 				if (ImGui::Selectable(Instance::getInstanceNameFromType(type).c_str())) {
 
-					newInstanceFromType(type, instanceAddParentId);
+					selectInstance(newInstanceFromType(type, instanceAddParentId));
 
 					isModalAddInstanceOpen = false; // Close the window on selection
 					instanceAddParentId = -1;
@@ -1388,19 +1390,40 @@ bool EngineGUI::isEditorConsumeKeyInput(int key, int scancode, int action, int m
 				return true;
 			}
 
+		}
+	}
 
-			//Ctrl + D = clone
-			if (key == GLFW_KEY_D && (mods & GLFW_MOD_CONTROL)) {
-				if (Instance::getInstanceById(selectedInstanceId));
-				selectInstance(Instance::getInstanceById(selectedInstanceId)->clone());
+	//Ctrl + D = clone
+	if (key == GLFW_KEY_D && (mods & GLFW_MOD_CONTROL)) {
+		if (Instance::getInstanceById(selectedInstanceId));
+		selectInstance(Instance::getInstanceById(selectedInstanceId)->clone());
 
-				return true;
-			}
+		return true;
+	}
 
-			if (key == GLFW_KEY_DELETE) {
-				if (Instance::getInstanceById(selectedInstanceId)) {
-					Instance::destroyQueue.insert(Instance::getInstanceById(selectedInstanceId));
-					selectInstance(nullptr);
+	if (key == GLFW_KEY_I && (mods & GLFW_MOD_CONTROL)) {
+
+		OpenAddInstanceModal(selectedInstanceId);
+		return true;
+	}
+
+	if (key == GLFW_KEY_DELETE) {
+		if (Instance::getInstanceById(selectedInstanceId)) {
+			Instance::destroyQueue.insert(Instance::getInstanceById(selectedInstanceId));
+			selectInstance(nullptr);
+			return true;
+		}
+	}
+
+	//F = focus on selected instance (if it is a spatial instance)
+	if (key == GLFW_KEY_F) {
+		Instance* i = Instance::getInstanceById(selectedInstanceId);
+		if (i) {
+			if (Instance::isInstanceOf(i->type, Instance::InstanceType_Spatial)) {
+				SpatialInstance* si = (SpatialInstance*)i;
+				Camera* cam = Scene::getCurrentCamera();
+				if (cam) {
+					cam->position = si->getWorldPosition() - (vec3(0, 0, 5 * ((si->getHalfExtents() * si->getWorldScale()).gmag())) * cam->look);
 					return true;
 				}
 			}
@@ -1417,4 +1440,10 @@ void EngineGUI::EditorSettingsAction(bool action) {
 	else {
 		editorSettings.loadFromFile("core://editorSettings.json");
 	}
+}
+
+void EngineGUI::OpenAddInstanceModal(int parentId) {
+	instanceAddParentId = parentId == -1 ? Scene::getCurrentScene()->getId() : parentId;
+	isModalAddInstanceOpen = true;
+	search[0] = '\0'; // Clear the search buffer when opening the modal
 }

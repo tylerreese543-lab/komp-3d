@@ -39,6 +39,8 @@ enum {
 	eSUniform_CurrentTime,
 	eSUniform_Text_Font,
 	eSUniform_Material_Roughness,
+	eSUniform_Material_TriplanarMappingEnabled,
+	eSUniform_Material_TriplanarMappingScale,
 	eSUniform_MAX
 };
 

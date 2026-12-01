@@ -63,6 +63,8 @@ public:
 	static void DrawInspectorNode();
 	static void DrawRightClickVoidContextMenuNode();
 
+	static void OpenAddInstanceModal(int p = -1);
+
 	static float getHalfExtentForSelectedInstance(Instance* si, int axis);
 
 

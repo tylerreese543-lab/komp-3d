@@ -92,7 +92,18 @@ public:
 	void setUniform3f(std::string uniform, vec3 v);
 	void setUniform4f(std::string uniform, float f0, float f1, float f2, float f3);
 	void setUniform4f(std::string uniform, vec4 v);
+
+	void setUniform1i(int id, int f0);
+	void setUniform1f(int id, float f0);
+	void setUniform2f(int id, float f0, float f1);
+	void setUniform2f(int id, vec2 v);
+	void setUniform3f(int id, float f0, float f1, float f2);
+	void setUniform3f(int id, vec3 v);
+	void setUniform4f(int id, float f0, float f1, float f2, float f3);
+	void setUniform4f(int id, vec4 v);
+
 	void setUniformSMat(std::string uniform, const float* fv, bool transposed, int size);
+	void setUniformSMat(int id, const float* fv, bool transposed, int size);
 	~ShaderProgram();
 	ShaderProgram();
 	ShaderProgram(std::string vs, std::string fs);

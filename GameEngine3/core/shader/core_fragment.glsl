@@ -21,24 +21,49 @@ out vec3 g_Normal;
 out vec3 g_Position;
 out float g_Specular;
 out float g_Roughness;
+
+uniform bool m_TriplanarMappingEnabled;
+uniform float m_TriplanarMappingScale;
+
 void main() {
 	
 	vec3 col = m_DiffuseColor.rgb;
+	vec2 uv;
+
+	if (m_TriplanarMappingEnabled) {
+		vec3 n = abs(normalize(out_normal));
+
+
+    // Pick the dominant axis of the cube face
+		if (n.x > n.y && n.x > n.z) {
+		    uv = out_Position.zy * m_TriplanarMappingScale; // Left/Right faces
+		} else if (n.y > n.x && n.y > n.z) {
+		    uv = out_Position.xz * m_TriplanarMappingScale; // Top/Bottom faces
+		} else {
+			uv = out_Position.xy * m_TriplanarMappingScale; // Front/Back faces
+		}
+	} else {
+		uv = out_texCoord;
+	}
+
+
+    // Scale determines how many world units equal one full texture loop
+
 	if (m_HasDiffuseTexture) {
-		col *= texture(t_Diffuse, out_texCoord).rgb;
+		col *= texture(t_Diffuse, uv).rgb;
 	}
 	float AOValue = 1.;
 	if (m_HasAmbientOcclusionTexture) {
-		AOValue = texture(t_AmbientOcclusion, out_texCoord).r;
+		AOValue = texture(t_AmbientOcclusion, uv).r;
 	}
 	float rough = m_Roughness;
 	if (m_HasRoughnessTexture) {
-		rough *= texture(t_Roughness, out_texCoord).r;
+		rough *= texture(t_Roughness, uv).r;
 	}
 
 	float spec = float(m_Specularity);
 	if (m_HasSpecularTexture) {
-		spec *= texture(t_Specular, out_texCoord).r;
+		spec *= texture(t_Specular, uv).r;
 	}
 
 	g_Specular = spec;

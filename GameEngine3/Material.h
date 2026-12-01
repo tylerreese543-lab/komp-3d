@@ -24,6 +24,9 @@ public:
 	bool isTransparent;
 	//Whether or not this material will follow the fixed lighting pipeline.
 	bool isLit;
+
+	bool triplanarMapping;
+	float triplanarScale;
 	int frameBufferType;
 	Material();
 
