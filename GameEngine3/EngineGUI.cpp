@@ -20,6 +20,8 @@ float EngineGUI::gizmoStartSize = 1;
 float EngineGUI::gizmoStartGrab = 0;
 vec3 EngineGUI::gizmoFixedPoint = vec3(0, 0, 0);
 
+
+JSONObject EngineGUI::editorSettings;
 const std::string EngineGUI::gizmoTypeNames[] = {
 	"Translate",
 	"Rotate",
@@ -119,6 +121,8 @@ void EngineGUI::InitializeEngineGUI() {
 			tooltipStrings.push_back(node.child("text").text().get());
 		}
 	}
+
+	EditorSettingsAction();
 
 }
 
@@ -293,6 +297,7 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 		endEyeDropper(nullptr);
 
 	}
+
 	ImGui::InputText("Parent", placeholderName(inst->parent), ImGuiInputTextFlags_ReadOnly);
 	if (ImGui::Button("Select Parent...")) {
 		startEyeDropper(inst->getId());
@@ -320,23 +325,10 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 			renderTooltipForItem(IDS_IATTR_SCALE);
 			Instance* meshMat = Instance::getInstanceById(mesh->material);
 
-			ImGui::InputText("Material", placeholderName(meshMat), ImGuiInputTextFlags_ReadOnly);
-			renderTooltipForItem(IDS_IATTR_MATERIAL);
-			if (ImGui::Button("Select Material...")) {
-				startEyeDropper(inst->getId(), 1);
-				//eyeDropperSpecificType = Instance::InstanceType_Material;
-			}
 
-			if (inst->type == Instance::InstanceType_Mesh) {
-				Instance* meshGeom = Instance::getInstanceById(mesh->geometry);
-				ImGui::InputText("Geometry", placeholderName(meshGeom), ImGuiInputTextFlags_ReadOnly);
-				renderTooltipForItem(IDS_IATTR_GEOMETRY);
-				if (ImGui::Button("Select Geometry...")) {
-					startEyeDropper(inst->getId(), 2);
-					eyeDropperSpecificType = Instance::InstanceType_Geometry;
-				}
+			DrawEyeDropper("Material", mesh, mesh->material, 1, IDS_IATTR_MATERIAL, Instance::InstanceType_Material);
+			DrawEyeDropper("Geometry", mesh, mesh->geometry, 2, IDS_IATTR_GEOMETRY, Instance::InstanceType_Geometry);
 
-			}
 			if (inst->type == Instance::InstanceType_TextGeometry) {
 				TextGeometry* m = (TextGeometry*)inst;
 				if (newInstanceSelected) {
@@ -384,31 +376,30 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 			if (hasEyeDropCompleted(inst->getId(), 3)) {
 				endEyeDropper(&m->renderShader);
 			}
-			ImGui::InputText("Start Camera", placeholderName(Instance::getInstanceById(m->startCamera)), ImGuiInputTextFlags_ReadOnly);
-			renderTooltipForItem(IDS_IATTR_GEOMETRY);
-			if (ImGui::Button("Select Start Camera...")) {
-				startEyeDropper(inst->getId(), 2);
-				eyeDropperSpecificType = Instance::InstanceType_Camera;
-			}
 
-			ImGui::InputText("Output Shader", placeholderName(Instance::getInstanceById(m->renderShader)), ImGuiInputTextFlags_ReadOnly);
-			renderTooltipForItem(IDS_IATTR_GEOMETRY);
-			if (ImGui::Button("Select Output Shader...")) {
-				startEyeDropper(inst->getId(), 3);
-				eyeDropperSpecificType = Instance::InstanceType_ShaderProgram;
-			}
+			
+
+			DrawEyeDropper("Start Camera", m, m->startCamera, 2, -1, Instance::InstanceType_Camera);
+			DrawEyeDropper("Output Shader", m, m->renderShader, 3, -1, Instance::InstanceType_ShaderProgram);
 
 			ImGui::ColorEdit3("Ambient Light", (float*)&Light::ambient);
 			ImGui::ColorEdit4("Background Color", (float*)&Graphics::backgroundColor);
-			if (ImGui::InputFloat("Move Snap", (float*)&gizmoSnapPhysical)) {
-				if (gizmoSnapPhysical < 0.0f) {
-					gizmoSnapPhysical = 0.0f;
+
+			float snapPhys = editorSettings["snap_physical"];
+			float snapOrient = editorSettings["snap_orientation"];
+			if (ImGui::InputFloat("Move Snap", &snapPhys)) {
+				if (snapPhys < 0.0f) {
+					snapPhys = 0.0f;
 				}
+
+				editorSettings["snap_physical"] = snapPhys;
 			}
-			if (ImGui::InputFloat("Rotate Snap", (float*)&gizmoSnapOrientation)) {
-				if (gizmoSnapOrientation < 0.0f) {
-					gizmoSnapOrientation = 0.0f;
+			if (ImGui::InputFloat("Rotate Snap", &snapOrient)) {
+				if (snapOrient < 0.0f) {
+					snapOrient = 0.0f;
 				}
+
+				editorSettings["snap_orientation"] = snapOrient;
 			}
 
 
@@ -520,17 +511,14 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 				renderTooltipForItem(IDS_IATTR_GEOMETRY);
 			}
 			for (int i = 0; i < eMaterialTexture_MAX; i++) {
-				ImGui::InputText((ImageResource::textureTypeNames[i + 1] + " Texture").c_str(), placeholderName(Instance::getInstanceById(m->getTextureInstanceId(i))), ImGuiInputTextFlags_ReadOnly);
-				renderTooltipForItem(IDS_IATTR_GEOMETRY);
-				if (ImGui::Button(("Select " + ImageResource::textureTypeNames[i + 1] + " Texture...").c_str())) {
-					startEyeDropper(inst->getId(), i + 1, true);
+
+				if (DrawEyeDropper(ImageResource::textureTypeNames[i + 1] + " Map", inst, m->getTextureInstanceId(i), i + 1)) {
+					fullyCancelEyeDropper = true;
 				}
+
 			}
-			ImGui::InputText("Shader", placeholderName(Instance::getInstanceById(m->getShaderInstanceId())), ImGuiInputTextFlags_ReadOnly);
-			renderTooltipForItem(IDS_IATTR_GEOMETRY);
-			if (ImGui::Button("Select Shader...")) {
-				startEyeDropper(inst->getId(), eMaterialTexture_MAX + 2, true);
-			}
+
+			DrawEyeDropper("Shader", inst, m->getShaderInstanceId(), eMaterialTexture_MAX + 2);
 			if (ImGui::Button("Auto-Prepare Material")) {
 				m->autoPrepare(true);
 			};
@@ -654,12 +642,8 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 				endEyeDropper(&m->camera);
 			}
 
-			ImGui::InputText("Camera", placeholderName(Instance::getInstanceById(m->camera)), ImGuiInputTextFlags_ReadOnly);
-			renderTooltipForItem(IDS_IATTR_GEOMETRY);
-			if (ImGui::Button("Select Camera...")) {
-				startEyeDropper(inst->getId(), 1);
-				eyeDropperSpecificType = Instance::InstanceType_Camera;
-			}
+
+			DrawEyeDropper("Camera", inst, m->camera, 1, IDS_IATTR_GEOMETRY, Instance::InstanceType_Camera);
 		}
 
 		if (inst->type == Instance::InstanceType_Audio) {
@@ -707,7 +691,7 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 			ImGui::Text("%s", timeOverlay);
 
 
-			DrawEyeDropper("Sound Group", inst, &m->group, 1, IDS_IATTR_GEOMETRY, Instance::InstanceType_Audio);
+			DrawEyeDropper("Sound Group", inst, m->group, 1, IDS_IATTR_GEOMETRY, Instance::InstanceType_Audio);
 
 
 		}
@@ -787,15 +771,19 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 
 }
 
-void EngineGUI::DrawEyeDropper(std::string text, Instance* inst, int* id, int reason, int toolTip, int specificType) {
+bool EngineGUI::DrawEyeDropper(std::string text, Instance* inst, int id, int reason, int toolTip, int specificType) {
 
-	ImGui::InputText(text.c_str(), placeholderName(Instance::getInstanceById(*id)), ImGuiInputTextFlags_ReadOnly);
+	ImGui::InputText(text.c_str(), placeholderName(id), ImGuiInputTextFlags_ReadOnly);
 	if (toolTip > -1) {
 		renderTooltipForItem(toolTip);
 	}
-	if (ImGui::Button(("Select" + text + "...").c_str())) {
+	if (ImGui::Button(("Select " + text + " ...").c_str())) {
 		startEyeDropper(inst->getId(), reason);
+
+		return true;
 	}
+
+	return false;
 }
 void EngineGUI::startEyeDropper(int ID, int reason, bool fullyCancel) {
 	eyeDropperId = -1;
@@ -848,7 +836,9 @@ std::string* EngineGUI::placeholderName(Instance* inst) {
 		return (std::string*)&placeholderNoInstance;
 	}
 }
-
+std::string* EngineGUI::placeholderName(int id) {
+	return placeholderName(Instance::getInstanceById(id));
+}
 void EngineGUI::DrawRightClickVoidContextMenuNode() {
 	if (ImGui::BeginPopupContextVoid("Edit")) {
 		ImGui::EndPopup();
@@ -1238,8 +1228,8 @@ void EngineGUI::updateGizmoObjectRotate() {
 	if (!isGizmoActive) return;
 	float delta = getRotateDistanceAlongAxis() - gizmoAxisOffset;
 
-	if (gizmoSnapOrientation > 0.0f) {
-		delta = roundf(delta / (gizmoSnapOrientation * (PI / 180.0f))) * (gizmoSnapOrientation * (PI / 180.0f));
+	if (float(editorSettings["snap_orientation"]) > 0.0f) {
+		delta = roundf(delta / (float(editorSettings["snap_orientation"]) * (PI / 180.0f))) * (float(editorSettings["snap_orientation"]) * (PI / 180.0f));
 	}
 
 	SpatialInstance* si = dynamic_cast<SpatialInstance*>(Instance::getInstanceById(selectedInstanceId));
@@ -1263,8 +1253,8 @@ void EngineGUI::updateGizmoObjectTranslate() {
 
 	float axisDistance = getMoveDistanceAlongAxis() - gizmoAxisOffset;
 
-	if (gizmoSnapPhysical > 0.0f) {
-		axisDistance = roundf(axisDistance / gizmoSnapPhysical) * gizmoSnapPhysical;
+	if (float(editorSettings["snap_physical"]) > 0.0f) {
+		axisDistance = roundf(axisDistance / float(editorSettings["snap_physical"])) * float(editorSettings["snap_physical"]);
 	}
 	const vec3 newWorldPosition = gizmoPosition + axis * axisDistance;
 
@@ -1382,6 +1372,7 @@ void EngineGUI::DrawScaleGizmo(Instance* s) {
 
 bool EngineGUI::isEditorConsumeKeyInput(int key, int scancode, int action, int mods) {
 
+	if (!Scene::isStudio) return false;
 	if (isGizmoRender && !isGizmoActive) {
 		if (action == GLFW_PRESS) {
 			if (key == GLFW_KEY_1) {
@@ -1396,8 +1387,34 @@ bool EngineGUI::isEditorConsumeKeyInput(int key, int scancode, int action, int m
 				gizmoType = GizmoType_Scale;
 				return true;
 			}
+
+
+			//Ctrl + D = clone
+			if (key == GLFW_KEY_D && (mods & GLFW_MOD_CONTROL)) {
+				if (Instance::getInstanceById(selectedInstanceId));
+				selectInstance(Instance::getInstanceById(selectedInstanceId)->clone());
+
+				return true;
+			}
+
+			if (key == GLFW_KEY_DELETE) {
+				if (Instance::getInstanceById(selectedInstanceId)) {
+					Instance::destroyQueue.insert(Instance::getInstanceById(selectedInstanceId));
+					selectInstance(nullptr);
+					return true;
+				}
+			}
 		}
 	}
 
 	return false;
+}
+
+void EngineGUI::EditorSettingsAction(bool action) {
+	if (action) {
+		editorSettings.saveToFile("core://editorSettings.json");
+	}
+	else {
+		editorSettings.loadFromFile("core://editorSettings.json");
+	}
 }

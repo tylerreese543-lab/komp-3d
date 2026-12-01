@@ -7,6 +7,7 @@
 #include "Graphics/Graphics.h"
 #include "GameInstance.h"
 #include <PUGIXML/pugixml.hpp>
+#include "JSONResource.h"
 class EngineGUI {
 	
 
@@ -38,6 +39,7 @@ class EngineGUI {
 	static const std::string placeholderNoInstance;
 	static bool hasEyeDropCompleted(int id, int reason = 0);
 	static std::string* placeholderName(Instance* inst);
+	static std::string* placeholderName(int id);
 	static Instance* newInstanceFromType(int type, int p = -1);
 	static std::string getTooltipString(int type);
 	static void renderTooltipForItem(int tooltipType);
@@ -109,7 +111,7 @@ public:
 
 	//Short hand for converting rotation to radians;
 	static void DrawRotationFloat3(vec3* edit);
-	static void DrawEyeDropper(std::string text, Instance* inst, int* id, int reason = 0, int toolTip = -1, int specificType = -1);
+	static bool DrawEyeDropper(std::string text, Instance* inst, int id, int reason = 0, int toolTip = -1, int specificType = -1);
 
 	static void setAxisMovementMode(bool isMoving);
 
@@ -122,4 +124,9 @@ public:
 	static void updateGizmoObject();
 
 	static bool isEditorConsumeKeyInput(int key, int scancode, int action, int mods);
+
+	static JSONObject editorSettings;
+
+	//false = load, true = save
+	static void EditorSettingsAction(bool save = false);
 };

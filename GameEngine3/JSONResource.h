@@ -39,7 +39,9 @@ public:
 	JSONObject operator[](std::string key) {
 		return at(key);
 	}
-
+	JSONObject operator[](const char* key) {
+		return at(key);
+	}
 	JSONObject operator[](int index) {
 		return at(std::to_string(index));
 	}
@@ -52,11 +54,54 @@ public:
 		return *getData();
 	}
 
+	// decltype for implicit conversion to any type that nlohmann::json can convert to
+	template<typename T, typename = decltype(std::declval<nlohmann::json>().get<T>())>
+	operator T() {
+		try {
+			return getData()->get<T>();
+		} catch (...) {
+			return T(); // Return default value of T if conversion fails
+		}
+	}
+
 	std::string toString(int indent = -1);
 	std::string toStringPretty();
 	void makeRoot();
 };
 
+class JSONRoots {
+	friend class JSONObject; // Allow JSONObject to access private members of JSONRoots (aka getRoots());
+	std::set<JSONObject*> roots;
+	bool valid = true;
+public:
+	static JSONRoots& getRoots() {
+		static JSONRoots instance;
+		return instance;
+	}
+
+
+	void addRoot(JSONObject* root) {
+		if (valid) {
+			roots.insert(root);
+		}
+	}
+
+	void removeRoot(JSONObject* root) {
+		if (valid) {
+			roots.erase(root);
+		}
+	}
+
+	bool isValidRoot(JSONObject* root) {
+		if (valid) {
+			return roots.find(root) != roots.end();
+		}
+		return false;
+	}
+	~JSONRoots() {
+		valid = false;
+	}
+};
 class JSONResource : public Resource
 {
 

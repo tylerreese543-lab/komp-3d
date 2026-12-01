@@ -409,6 +409,8 @@ int main() {
 	}
 
 
+	EngineGUI::EditorSettingsAction(true);
+
 	glfwTerminate();
 	TextGeometry::destroyFreeType();
 	Scene::getCurrentScene()->destroy();

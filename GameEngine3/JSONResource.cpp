@@ -33,19 +33,21 @@ JSONObject::JSONObject() {
 void JSONObject::makeRoot() {
 	
 
-	rootObjects.insert(this);
+	JSONRoots::getRoots().addRoot(this);
 	root = this;
 	isProxy = false;
 	dataPtr = nlohmann::json::json_pointer("");
 }
 
 JSONObject::~JSONObject() {
-	rootObjects.erase(this);
+
+	JSONRoots::getRoots().removeRoot(this);
+		//debug_log("Error: Failed to erase JSONObject from rootObjects set. This may indicate a memory corruption issue.\n");
 }
 //Safe root getter that checks if the root is still valid and returns nullptr otherwise. This is to prevent dangling pointers when a root JSONObject is deleted.
 JSONObject* JSONObject::getRoot() {
 	if (isProxy && root) {
-		if (rootObjects.find(root) != rootObjects.end()) {
+		if (JSONRoots::getRoots().isValidRoot(root)) {
 			return root->getRoot();
 		}
 		else {
