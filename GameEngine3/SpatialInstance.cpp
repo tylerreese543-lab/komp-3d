@@ -3,7 +3,7 @@
 
 SpatialInstance::SpatialInstance() : Instance() {
 	position = vec3(0, 0, 0);
-	rotation = vec3(0, 0, 0);
+	rotation = Quaternion();
 	scale = vec3(1, 1, 1);
 
 	updateTransformCache();
@@ -50,19 +50,7 @@ mat4 SpatialInstance::getWorldTransform() {
 }
 
 mat3 SpatialInstance::getWorldRotationMatrix() {
-	mat3 rotationMatrix = mat3::yxz(rotation.X, rotation.Y, rotation.Z);
-	if (parent == nullptr) {
-		return rotationMatrix;
-	}
-	else {
-		SpatialInstance* parentSpatial = getNextSpatialParent();
-		if (parentSpatial) {
-			return parentSpatial->getWorldRotationMatrix() * rotationMatrix;
-		}
-		else {
-			return rotationMatrix;
-		}
-	}
+	return getWorldRotation();
 }
 vec3 SpatialInstance::getWorldPosition() {
 	mat4 worldTransform = getWorldTransform();
@@ -71,14 +59,14 @@ vec3 SpatialInstance::getWorldPosition() {
 
 
 /* TODO: Combine position, scale, and orientation into a single object (CoordinatePoint) to make operations easier + use quaternions */
-vec3 SpatialInstance::getWorldRotation() {
+Quaternion SpatialInstance::getWorldRotation() {
 	if (parent == nullptr) {
 		return rotation;
 	}
 	else {
 		SpatialInstance* parentSpatial = getNextSpatialParent();
 		if (parentSpatial) {
-			return parentSpatial->getWorldRotation() + rotation;
+			return parentSpatial->getWorldRotation() * rotation;
 		}
 		else {
 			return rotation;
@@ -122,7 +110,7 @@ void SpatialInstance::update(float deltaTime, bool isStudio) {
 int SpatialInstance::saveInstanceToFile(FILE* file) {
 	Instance::saveInstanceToFile(file);
 	fwrite(&position, sizeof(vec3), 1, file);
-	fwrite(&rotation, sizeof(vec3), 1, file);
+	fwrite(&rotation, sizeof(Quaternion), 1, file);
 	fwrite(&scale, sizeof(vec3), 1, file);
 	return 0;
 }
@@ -132,15 +120,15 @@ int SpatialInstance::loadInstanceFromFile(void* data, int off) {
 	o += Instance::loadInstanceFromFile(data, o);
 	position = *(vec3*)offset(data, o);
 	o += sizeof(vec3);
-	rotation = *(vec3*)offset(data, o);
-	o += sizeof(vec3);
+	rotation = *(Quaternion*)offset(data, o);
+	o += sizeof(Quaternion);
 	scale = *(vec3*)offset(data, o);
 	o += sizeof(vec3);
 	return o - off;
 }
 
 int SpatialInstance::getNumSaveBytes() {
-	return Instance::getNumSaveBytes() + sizeof(vec3) * 3;
+	return Instance::getNumSaveBytes() + sizeof(vec3) * 2 + sizeof(Quaternion);
 }
 
 vec3 SpatialInstance::getHalfExtents() {

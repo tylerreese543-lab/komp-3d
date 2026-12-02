@@ -41,6 +41,7 @@ int EngineGUI::currentSelectionDropdown2 = 0;
 
 vec3 EngineGUI::mouseRayDirection;
 vec3 EngineGUI::originalObjectTransform;
+
 vec3 EngineGUI::originalObjectAxis;
 vec3 EngineGUI::newTransform;
 float EngineGUI::gizmoAxisOffset;
@@ -50,9 +51,9 @@ pugi::xml_document EngineGUI::tooltipsXML;
 bool EngineGUI::wasXMLSuccessful = false;
 bool EngineGUI::isGizmoActive = false;
 bool EngineGUI::gizmoLocalSpace = false;      // true = rotate around the object's own axes
-mat3 EngineGUI::gizmoParentRotation;  // P
-mat3 EngineGUI::gizmoStartWorldRot;   // W0
-
+Quaternion EngineGUI::gizmoParentRotation;  // P
+Quaternion EngineGUI::gizmoStartWorldRot;   // W0
+Quaternion EngineGUI::originalObjectRotation;
 bool EngineGUI::isGizmoRender = false;
 int EngineGUI::gizmoType = EngineGUI::GizmoType_Translate;
 
@@ -972,7 +973,14 @@ void EngineGUI::DrawRotationFloat3(vec3* edit) {
 		*edit = degrees * (PI / 180);
 	}
 }
+void EngineGUI::DrawRotationFloat3(Quaternion* edit) {
+	vec3 degrees = edit->toEulerYXZ() * (180 / PI);
 
+	if (ImGui::InputFloat3("Rotation", (float*)&degrees)) {
+		degrees = vec3(fmod(degrees.X, 360.0f), fmod(degrees.Y, 360.0f), fmod(degrees.Z, 360.0f)) * (PI / 180);
+		*edit = Quaternion::fromEulerYXZ(degrees.X, degrees.Y, degrees.Z);
+	}
+}
 void EngineGUI::calculateMouseRayDirection() {
 	MouseData md = Graphics::getInstance()->mouse_data;
 	vec2 mouseNDC = vec2(md.screenNormalized.X, -md.screenNormalized.Y);
@@ -991,8 +999,10 @@ void EngineGUI::calculateMouseRayDirection() {
 	eyeCoords.W = 0.0f; // Treat as a direction vector (ignore camera translation)
 
 	// 2. Transform from Camera Space to World Space (NO .inverse() here!)
-	vec4 worldDirVec4 = cam->getWorldTransform() * eyeCoords;
-	mouseRayDirection = vec3(worldDirVec4.X, worldDirVec4.Y, worldDirVec4.Z).smag(1.0f);
+
+	vec3 eyeDir = vec3(eyeCoords.X, eyeCoords.Y, eyeCoords.Z).smag(1.0f);
+	vec3 worldDir = cam->look * eyeDir;
+	mouseRayDirection = worldDir.smag(1.0f);
 
 
 }
@@ -1034,8 +1044,8 @@ void EngineGUI::DrawGizmo() {
 
 	gizmoAnchor->scale = vec3(1.0f, 1.0f, 1.0f) * (si->getWorldPosition() - Scene::getCurrentCamera()->position).gmag() * 0.05f;
 
-	if (gizmoLocalSpace) gizmoAnchor->rotation = si->getWorldRotationMatrix().toEuler();
-	else gizmoAnchor->rotation = vec3(0, 0, 0);
+	if (gizmoLocalSpace) gizmoAnchor->rotation = si->getWorldRotation();
+	else gizmoAnchor->rotation = Quaternion();
 
 	glClearStencil(100);
 	glStencilMask(0xFF);
@@ -1102,9 +1112,9 @@ void EngineGUI::setAxisMovementMode(bool isMoving) {
 
 
 			SpatialInstance* parentSpatial = si->getNextSpatialParent();
-			gizmoParentRotation = parentSpatial ? parentSpatial->getWorldRotationMatrix() : mat3();
-			gizmoStartWorldRot = si->getWorldRotationMatrix();
-			originalObjectTransform = si->rotation;
+			gizmoParentRotation = parentSpatial ? parentSpatial->getWorldRotation() : Quaternion();
+			gizmoStartWorldRot = si->getWorldRotation();
+			originalObjectRotation = si->rotation;
 
 			vec3 localAxis = vec3::axis(axisSelected);
 			originalObjectAxis = gizmoLocalSpace ? gizmoStartWorldRot * localAxis : localAxis; // world-space axis
@@ -1114,13 +1124,14 @@ void EngineGUI::setAxisMovementMode(bool isMoving) {
 			gizmoStartScale = si->scale;
 
 			vec3 center = si->getWorldPosition();
-			vec3 worldAxis = (si->getWorldRotationMatrix() * vec3::axis(axisSelected)).smag(1.0f);
+			mat3 rotationMatrix = si->getWorldRotation();
+			vec3 axis = (rotationMatrix * vec3::axis(axisSelected)).smag(1.0f);
 			vec3 worldScale = si->getWorldScale();
 
 
 			kScaleHalfExtent = getHalfExtentForSelectedInstance(si, axisSelected);
 			gizmoStartSize = fmaxf(axisRef(worldScale, axisSelected) * kScaleHalfExtent * 2.0f, kMinScaleSize);
-			originalObjectAxis = worldAxis * (float)gizmoScaleSign;       // points from fixed face toward grabbed face
+			originalObjectAxis = axis * (float)gizmoScaleSign;       // points from fixed face toward grabbed face
 			gizmoFixedPoint = center - originalObjectAxis * (gizmoStartSize * 0.5f);
 			gizmoStartGrab = getDragDistanceAlongWorldAxis(gizmoFixedPoint, originalObjectAxis);
 		}
@@ -1182,9 +1193,8 @@ float EngineGUI::getMoveDistanceAlongAxis() {
 	vec3 gizmoPosition = originalObjectTransform;
 
 	// Transform the selected object's local X axis into world space.
-	vec4 worldAxis = si->getWorldTransform() * vec4(originalObjectAxis.X, originalObjectAxis.Y, originalObjectAxis.Z, 0.0f);
-
-	vec3 axis = vec3(worldAxis.X, worldAxis.Y, worldAxis.Z).smag(1.0f);
+	mat3 rotationMatrix = gizmoLocalSpace ? mat3(si->getWorldRotation()) : mat3();
+	vec3 axis = (rotationMatrix * vec3(originalObjectAxis.X, originalObjectAxis.Y, originalObjectAxis.Z)).smag(1.0f);
 
 	vec3 cameraToGizmo = (gizmoPosition - cameraPosition).smag(1.0f);
 
@@ -1237,10 +1247,10 @@ void EngineGUI::updateGizmoObjectRotate() {
 	SpatialInstance* si = dynamic_cast<SpatialInstance*>(Instance::getInstanceById(selectedInstanceId));
 	if (!si) return;
 	// Euler rotation is stored in radians (see DrawRotationFloat3)
-	mat3 D = mat3::axisAngleToMat3(originalObjectAxis, delta);
-	mat3 newWorld = D * gizmoStartWorldRot;
-	mat3 newLocal = gizmoParentRotation.transposed() * newWorld;
-	si->rotation = newLocal.toEulerYXZ();
+	Quaternion D = Quaternion::fromAxisAngle(originalObjectAxis, delta);
+	Quaternion newWorld = D * gizmoStartWorldRot;
+	Quaternion newLocal = gizmoParentRotation * newWorld;
+	si->rotation = newLocal.normalized();
 }
 void EngineGUI::updateGizmoObjectTranslate() {
 
@@ -1250,8 +1260,9 @@ void EngineGUI::updateGizmoObjectTranslate() {
 	SpatialInstance* si = (SpatialInstance*)(Instance::getInstanceById(selectedInstanceId));
 	if (!si) return;
 
-	vec4 worldAxis = si->getWorldTransform() * vec4(originalObjectAxis.X, originalObjectAxis.Y, originalObjectAxis.Z, 0.0f);
-	vec3 axis = vec3(worldAxis.X, worldAxis.Y, worldAxis.Z).smag(1.0f);
+
+	mat3 rotationMatrix = gizmoLocalSpace ? mat3(si->getWorldRotation()) : mat3();
+	vec3 axis = (rotationMatrix * vec3(originalObjectAxis.X, originalObjectAxis.Y, originalObjectAxis.Z)).smag(1.0f);
 
 	float axisDistance = getMoveDistanceAlongAxis() - gizmoAxisOffset;
 
@@ -1296,20 +1307,21 @@ void EngineGUI::updateGizmoObject() {
 }
 
 float EngineGUI::getDragDistanceAlongWorldAxis(vec3 origin, vec3 worldAxis) {
+
+	static float gizmoLastDrag = 0.0f;
 	Camera* cam = Scene::getCurrentCamera();
-	if (!cam) return 0;
+	if (!cam) return gizmoLastDrag;
 
-	vec3 camPos = cam->getWorldPosition();
-	vec3 axis = worldAxis.smag(1.0f);
-	vec3 camToOrigin = (origin - camPos).smag(1.0f);
-	vec3 planeNormal = axis.cross(camToOrigin.cross(axis)).smag(1.0f);
+	vec3 a = worldAxis.smag(1.0f);
+	vec3 d = mouseRayDirection;
+	vec3 w0 = cam->getWorldPosition() - origin;
 
-	float denom = mouseRayDirection.dot(planeNormal);
-	if (fabsf(denom) < 0.0001f) return 0;
+	float b = d.dot(a);
+	float denom = 1.0f - b * b;               // 0 when the ray is parallel to the axis
+	if (denom < 0.01f) return gizmoLastDrag;  // looking along the axis: hold the last value
 
-	float t = (origin - camPos).dot(planeNormal) / denom;
-	vec3 hit = camPos + mouseRayDirection * t;
-	return (hit - origin).dot(axis);
+	gizmoLastDrag = (a.dot(w0) - b * d.dot(w0)) / denom;
+	return gizmoLastDrag;
 }
 
 void EngineGUI::DrawScaleGizmo(Instance* s) {
@@ -1325,7 +1337,7 @@ void EngineGUI::DrawScaleGizmo(Instance* s) {
 
 	Camera* cam = Scene::getCurrentCamera();
 	anchor->position = si->getWorldPosition();
-	anchor->rotation = si->getWorldRotationMatrix().toEulerYXZ(); // scaling always follows the object's own axes
+	anchor->rotation = si->getWorldRotation(); // scaling always follows the object's own axes
 	anchor->scale = vec3(1.0f, 1.0f, 1.0f);
 
 	vec3 half = si->getWorldScale() * kScaleHalfExtent;

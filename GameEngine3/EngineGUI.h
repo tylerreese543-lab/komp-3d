@@ -85,11 +85,12 @@ public:
 	static int gizmoType;
 	static vec3 mouseRayDirection;
 	static vec3 originalObjectTransform;
+	static Quaternion originalObjectRotation;
 	static vec3 originalObjectAxis;
 
 	static bool gizmoLocalSpace;      // true = rotate around the object's own axes
-	static mat3 gizmoParentRotation;  // P
-	static mat3 gizmoStartWorldRot;   // W0
+	static Quaternion gizmoParentRotation;  // P
+	static Quaternion gizmoStartWorldRot;   // W0
 	static vec3 newTransform;
 	static vec3 gizmoStartScale;
 
@@ -113,6 +114,7 @@ public:
 
 	//Short hand for converting rotation to radians;
 	static void DrawRotationFloat3(vec3* edit);
+	static void DrawRotationFloat3(Quaternion* edit);
 	static bool DrawEyeDropper(std::string text, Instance* inst, int id, int reason = 0, int toolTip = -1, int specificType = -1);
 
 	static void setAxisMovementMode(bool isMoving);

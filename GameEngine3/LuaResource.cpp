@@ -362,7 +362,14 @@ void LuaResource::InitializeLua() {
 	auto SpatialInstanceType = lua.new_usertype<SpatialInstance>(getInstanceNameFromType(InstanceType_Spatial),
 		sol::base_classes, sol::bases<Instance>(),
 		"Position", &SpatialInstance::position,
-		"Rotation", &SpatialInstance::rotation,
+		"Rotation", sol::property(
+			[](SpatialInstance* self, sol::this_state ts) {
+				return vec3(self->rotation);
+			},
+			[](SpatialInstance* self, sol::this_state ts, vec3 q) {
+				self->rotation = q;
+			}
+		),
 		"Scale", &SpatialInstance::scale,
 		"WorldPosition", sol::property(&SpatialInstance::getWorldPosition),
 		"WorldRotation", sol::property(&SpatialInstance::getWorldRotation),
@@ -405,7 +412,6 @@ void LuaResource::InitializeLua() {
 		}),
 		"Position", &Mesh::position,
 		"Visible", &Mesh::visible,
-		"Rotation", &Mesh::rotation,
 		"Scale", &Mesh::scale,
 
 		"Material", sol::property(

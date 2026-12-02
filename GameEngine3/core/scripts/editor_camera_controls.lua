@@ -36,7 +36,7 @@ function Tick(deltaTime)
 
 	if (MouseData:IsRawMouseInput()) then
 
-		camera.Rotation = camera.Rotation + Vector3.new(MouseData.Delta.Y / 300, MouseData.Delta.X / 300, 0);
+		camera.Rotation = camera.Rotation + Vector3.new(-MouseData.Delta.Y / 300, -MouseData.Delta.X / 300, 0);
 		if camera.Rotation.X > math.pi * 0.5 then
 			camera.Rotation.X = math.pi * 0.5
 		elseif camera.Rotation.X < -math.pi * 0.5 then

@@ -52,10 +52,12 @@ void Camera::updateMatrices() {
 		);
 	}
 
-	vec3 rotation = getWorldRotation();
-	view = mat3::yxz(-rotation.X, -rotation.Y, -rotation.Z);
-	look = mat3::zxy(rotation.X, rotation.Y, rotation.Z);
-	moveDirection2D = mat3::yrot(rotation.Y);
+	Quaternion rot = getWorldRotation().normalized();
+	view = rot;
+	look = rot.conjugated();
+
+	vec3 forward = look * vec3(0, 0, 1);
+	moveDirection2D = mat3::yrot(atan2f(forward.X, forward.Z));
 }
 
 float Camera::fovGL() {

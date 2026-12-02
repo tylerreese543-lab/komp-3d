@@ -12,11 +12,11 @@ public:
 
 	virtual void update(float deltaTime, bool isStudio);
 	vec3 position;
-	vec3 rotation;
+	Quaternion rotation;
 	vec3 scale;
 
 	vec3 cachedPosition;
-	vec3 cachedRotation;
+	Quaternion cachedRotation;
 	vec3 cachedScale;
 
 	mat4 cachedLocalTransform;
@@ -27,7 +27,7 @@ public:
 	mat4 getWorldTransform();
 
 	vec3 getWorldPosition();
-	vec3 getWorldRotation();
+	Quaternion getWorldRotation();
 	vec3 getWorldScale();
 
 	//Recursively gets the next parent that is a SpatialInstance, or nullptr if there are no more parents.

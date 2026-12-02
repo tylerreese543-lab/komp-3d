@@ -5,6 +5,7 @@
 
 #define PI (float)3.1415926535f
 struct mat3;
+struct Quaternion;
 
 struct vec2 {
 	float X, Y;
@@ -134,6 +135,7 @@ struct mat4 {
 	static mat4 yxz(float, float, float);
 	static mat4 zxy(float, float, float);
 	static mat4 transform(vec3 trans, vec3 scale, vec3 rot);
+	static mat4 transform(vec3 trans, vec3 scale, Quaternion rot);
 	mat4();
 	mat4(
 		float, float, float, float,
@@ -608,3 +610,74 @@ inline vec3 vec3::operator* (mat3& mat) const {
 	returnv3.Z = X * mat.m[2][0] + Y * mat.m[2][1] + Z * mat.m[2][2];
 	return returnv3;
 }
+
+struct Quaternion {
+	float X;
+	float Y;
+	float Z;
+	float W;
+	Quaternion();
+	Quaternion(float, float, float, float);
+	Quaternion(vec3 axis, float angle);
+	Quaternion(mat3 rot);
+	static Quaternion fromAxisAngle(vec3 axis, float angle);
+	static Quaternion fromEulerYXZ(float x, float y, float z);
+	static Quaternion fromEulerXYZ(float x, float y, float z);
+	static Quaternion fromEulerZXY(float x, float y, float z);
+	vec3 toEulerYXZ() const;
+	vec3 toEulerXYZ() const;
+	vec3 toEulerZXY() const;
+	Quaternion operator* (const Quaternion& r) const;
+	vec3 operator* (const vec3& v) const;
+	Quaternion normalized() const;
+	Quaternion conjugated() const;
+
+	operator std::string() const {
+		return "(" + std::to_string(X) + ", " + std::to_string(Y) + ", " + std::to_string(Z) + ", " + std::to_string(W) + ")";
+	}
+
+	operator vec3() const {
+		return toEulerYXZ();
+	}
+	bool operator==(const Quaternion& other) const {
+		return X == other.X && Y == other.Y && Z == other.Z && W == other.W;
+	}
+	operator mat3() const {
+		float xx = X * X;
+		float yy = Y * Y;
+		float zz = Z * Z;
+		float xy = X * Y;
+		float xz = X * Z;
+		float yz = Y * Z;
+		float wx = W * X;
+		float wy = W * Y;
+		float wz = W * Z;
+		return mat3(
+			1.0f - 2.0f * (yy + zz), 2.0f * (xy - wz), 2.0f * (xz + wy),
+			2.0f * (xy + wz), 1.0f - 2.0f * (xx + zz), 2.0f * (yz - wx),
+			2.0f * (xz - wy), 2.0f * (yz + wx), 1.0f - 2.0f * (xx + yy)
+		);
+	}
+
+	operator mat4() const {
+		float xx = X * X;
+		float yy = Y * Y;
+		float zz = Z * Z;
+		float xy = X * Y;
+		float xz = X * Z;
+		float yz = Y * Z;
+		float wx = W * X;
+		float wy = W * Y;
+		float wz = W * Z;
+		return mat4(
+			1.0f - 2.0f * (yy + zz), 2.0f * (xy - wz), 2.0f * (xz + wy), 0.0f,
+			2.0f * (xy + wz), 1.0f - 2.0f * (xx + zz), 2.0f * (yz - wx), 0.0f,
+			2.0f * (xz - wy), 2.0f * (yz + wx), 1.0f - 2.0f * (xx + yy), 0.0f,
+			0.0f, 0.0f, 0.0f, 1.0f
+		);
+	}
+
+	void operator= (vec3 euler) {
+		*this = Quaternion::fromEulerYXZ(euler.X, euler.Y, euler.Z);
+	}
+};
