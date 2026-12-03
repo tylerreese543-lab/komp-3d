@@ -131,4 +131,6 @@ public:
 
 	//false = load, true = save
 	static void EditorSettingsAction(bool save = false);
+
+	static GLuint getMouseStencilGizmoID();
 };

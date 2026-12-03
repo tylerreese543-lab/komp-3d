@@ -1030,20 +1030,24 @@ void EngineGUI::DrawGizmo() {
 	Mesh* gizmoAnchor = (Mesh*)tz->parent;
 
 
+
+	float gizmoScale;
 	if (gizmoType == GizmoType_Translate) {
 		tx->geometry = Scene::gizmoGeometry[0];
 		ty->geometry = Scene::gizmoGeometry[0];
 		tz->geometry = Scene::gizmoGeometry[0];
+		gizmoScale = .05f;
 	} else if (gizmoType == GizmoType_Rotate) {
 		tx->geometry = Scene::gizmoGeometry[1];
 		ty->geometry = Scene::gizmoGeometry[1];
 		tz->geometry = Scene::gizmoGeometry[1];
+		gizmoScale = .04f;
 	}
 	if (!gizmoAnchor) return;
 
 	gizmoAnchor->position = si->getWorldPosition();
 
-	gizmoAnchor->scale = vec3(1.0f, 1.0f, 1.0f) * (si->getWorldPosition() - Scene::getCurrentCamera()->position).gmag() * 0.05f;
+	gizmoAnchor->scale = vec3(1.0f, 1.0f, 1.0f) * (si->getWorldPosition() - Scene::getCurrentCamera()->position).gmag() * gizmoScale;
 
 	if (gizmoLocalSpace) gizmoAnchor->rotation = si->getWorldRotationMatrix().toEuler();
 	else gizmoAnchor->rotation = vec3(0, 0, 0);
@@ -1070,22 +1074,9 @@ void EngineGUI::DrawGizmo() {
 		tz->render(Scene::getCurrentCamera(), true);
 	}
 	isGizmoRender = true;
-	MouseData md = Graphics::getInstance()->mouse_data;
 
-	//Coordinates should be from 0 - windowWidth and 0 - windowHeight, with (0,0) being the bottom left corner of the window
-	int fbWidth = 0, fbHeight = 0;
-	glfwGetFramebufferSize(Graphics::getInstance()->window, &fbWidth, &fbHeight);
 
-	int glMouseX = (int)((md.screenNormalized.X + 1) * 0.5 * fbWidth);
-	int glMouseY = (int)((1 - ((md.screenNormalized.Y + 1) * 0.5)) * fbHeight);
-	glMouseX = std::max(0, std::min(glMouseX, fbWidth - 1));
-	glMouseY = std::max(0, std::min(glMouseY, fbHeight - 1));
-
-	GLubyte hoveredID = 0;
-	glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
-	glPixelStorei(GL_PACK_ALIGNMENT, 1);
-	glReadPixels(glMouseX, glMouseY, 1, 1, GL_STENCIL_INDEX, GL_UNSIGNED_BYTE, &hoveredID);
-
+	GLuint hoveredID = getMouseStencilGizmoID();
 	if (!isGizmoActive) {
 		axisSelected = hoveredID - 10;
 	}
@@ -1373,11 +1364,7 @@ void EngineGUI::DrawScaleGizmo(Instance* s) {
 	}
 
 	if (!isGizmoActive) {
-		MouseData md = Graphics::getInstance()->mouse_data;
-		int glMouseX = (int)((md.screenNormalized.X + 1) * 0.5 * Graphics::getInstance()->windowWidth);
-		int glMouseY = (int)((1 - ((md.screenNormalized.Y + 1) * 0.5)) * Graphics::getInstance()->windowHeight);
-		GLubyte id = 0;
-		glReadPixels(glMouseX, glMouseY, 1, 1, GL_STENCIL_INDEX, GL_UNSIGNED_BYTE, &id);
+		GLubyte id = getMouseStencilGizmoID();
 		if (id >= 11 && id <= 13) { axisSelected = id - 10; gizmoScaleSign = 1; }
 		else if (id >= 21 && id <= 23) { axisSelected = id - 20; gizmoScaleSign = -1; }
 		else { axisSelected = 0; }
@@ -1462,4 +1449,24 @@ void EngineGUI::OpenAddInstanceModal(int parentId) {
 	instanceAddParentId = parentId == -1 ? Scene::getCurrentScene()->getId() : parentId;
 	isModalAddInstanceOpen = true;
 	search[0] = '\0'; // Clear the search buffer when opening the modal
+}
+
+GLuint EngineGUI::getMouseStencilGizmoID() {
+	MouseData md = Graphics::getInstance()->mouse_data;
+
+	//Coordinates should be from 0 - windowWidth and 0 - windowHeight, with (0,0) being the bottom left corner of the window
+	int fbWidth = 0, fbHeight = 0;
+	glfwGetFramebufferSize(Graphics::getInstance()->window, &fbWidth, &fbHeight);
+
+	int glMouseX = (int)((md.screenNormalized.X + 1) * 0.5 * fbWidth);
+	int glMouseY = (int)((1 - ((md.screenNormalized.Y + 1) * 0.5)) * fbHeight);
+	glMouseX = std::max(0, std::min(glMouseX, fbWidth - 1));
+	glMouseY = std::max(0, std::min(glMouseY, fbHeight - 1));
+
+	GLubyte hoveredID = 0;
+	glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+	glPixelStorei(GL_PACK_ALIGNMENT, 1);
+	glReadPixels(glMouseX, glMouseY, 1, 1, GL_STENCIL_INDEX, GL_UNSIGNED_BYTE, &hoveredID);
+
+	return hoveredID;
 }
