@@ -311,3 +311,139 @@ ivec3::ivec3(int a, int b, int c) {
 	Y = b;
 	Z = c;
 }
+
+
+Quaternion::Quaternion() {
+	X = 0;
+	Y = 0;
+	Z = 0;
+	W = 1;
+}
+
+Quaternion::Quaternion(float x, float y, float z, float w) : Quaternion() {
+	X = x;
+	Y = y;
+	Z = z;
+	W = w;
+}
+
+Quaternion::Quaternion(vec3 axis, float angle) : Quaternion() {
+	*this = Quaternion::fromAxisAngle(axis, angle);
+}
+
+Quaternion::Quaternion(mat3 rot) : Quaternion() {
+	// Convert rotation matrix to quaternion
+}
+
+Quaternion Quaternion::fromAxisAngle(vec3 axis, float angle) {
+	float half_angle = angle * 0.5f;
+	float s = sinf(half_angle);
+	axis = axis.smag(1.0f); // Ensure the axis is normalized
+	return Quaternion(
+		axis.X * s,
+		axis.Y * s,
+		axis.Z * s,
+		cosf(half_angle)
+	);
+}
+
+Quaternion Quaternion::operator*(const Quaternion& r) const {
+	return Quaternion(
+		W * r.X + X * r.W + Y * r.Z - Z * r.Y,
+		W * r.Y - X * r.Z + Y * r.W + Z * r.X,
+		W * r.Z + X * r.Y - Y * r.X + Z * r.W,
+		W * r.W - X * r.X - Y * r.Y - Z * r.Z
+	);
+}
+
+vec3 Quaternion::operator*(const vec3& v) const {
+	Quaternion q = normalized();
+	Quaternion qr = q * Quaternion(v.X, v.Y, v.Z, 0) * q.conjugated();
+	return vec3(qr.X, qr.Y, qr.Z);
+}
+
+Quaternion Quaternion::normalized() const {
+	float mag = sqrtf(X * X + Y * Y + Z * Z + W * W);
+	return Quaternion(X / mag, Y / mag, Z / mag, W / mag);
+}
+
+
+Quaternion Quaternion::fromEulerYXZ(float x, float y, float z) {
+	return (fromAxisAngle(vec3(0, 0, 1), z)
+		* fromAxisAngle(vec3(1, 0, 0), x)
+		* fromAxisAngle(vec3(0, 1, 0), y)).normalized();
+}
+
+// mat3::xyz = Rz * Ry * Rx
+Quaternion Quaternion::fromEulerXYZ(float x, float y, float z) {
+	return (fromAxisAngle(vec3(0, 0, 1), z)
+		* fromAxisAngle(vec3(0, 1, 0), y)
+		* fromAxisAngle(vec3(1, 0, 0), x)).normalized();
+}
+
+// mat3/mat4::zxy = Ry * Rx * Rz
+Quaternion Quaternion::fromEulerZXY(float x, float y, float z) {
+	return (fromAxisAngle(vec3(0, 1, 0), y)
+		* fromAxisAngle(vec3(1, 0, 0), x)
+		* fromAxisAngle(vec3(0, 0, 1), z)).normalized();
+}
+
+// Single source of truth: go through the matrix so it always matches mat3::toEulerYXZ
+vec3 Quaternion::toEulerYXZ() const {
+	return mat3(this->normalized()).toEulerYXZ();
+}
+
+vec3 Quaternion::toEulerXYZ() const {
+	vec3 e;
+	float sx = 2.0f * (W * X + Y * Z);
+	if (sx > 1.0f) sx = 1.0f;
+	if (sx < -1.0f) sx = -1.0f;
+	e.X = asinf(sx);
+	if (fabsf(sx) < 0.9999f) {
+		e.Y = atan2f(2.0f * (W * Y - Z * X), 1.0f - 2.0f * (X * X + Y * Y));
+		e.Z = atan2f(2.0f * (W * Z - X * Y), 1.0f - 2.0f * (Y * Y + Z * Z));
+	}
+	else { // gimbal lock: fold roll into yaw
+		e.Y = atan2f(-2.0f * (W * Y + Z * X), 1.0f - 2.0f * (X * X + Y * Y));
+		e.Z = 0.0f;
+	}
+	return e;
+}
+
+vec3 Quaternion::toEulerZXY() const {
+	vec3 e;
+	float sx = 2.0f * (W * Y - X * Z);
+	if (sx > 1.0f) sx = 1.0f;
+	if (sx < -1.0f) sx = -1.0f;
+	e.X = asinf(sx);
+	if (fabsf(sx) < 0.9999f) {
+		e.Y = atan2f(2.0f * (W * Z + X * Y), 1.0f - 2.0f * (Y * Y + Z * Z));
+		e.Z = atan2f(2.0f * (W * X + Y * Z), 1.0f - 2.0f * (X * X + Z * Z));
+	}
+	else { // gimbal lock: fold roll into yaw
+		e.Y = atan2f(-2.0f * (W * Z - X * Y), 1.0f - 2.0f * (Y * Y + Z * Z));
+		e.Z = 0.0f;
+	}
+	return e;
+}
+
+
+mat4 mat4::transform(vec3 trans, vec3 scale, Quaternion rot) {
+	mat4 translate(
+		1.0f, 0.0f, 0.0f, trans.X,
+		0.0f, 1.0f, 0.0f, trans.Y,
+		0.0f, 0.0f, 1.0f, trans.Z,
+		0.0f, 0.0f, 0.0f, 1.0f
+	);
+	mat4 scl(
+		scale.X, 0.0f, 0.0f, 0.0f,
+		0.0f, scale.Y, 0.0f, 0.0f,
+		0.0f, 0.0f, scale.Z, 0.0f,
+		0.0f, 0.0f, 0.0f, 1.0f
+	);
+	return translate * mat4(rot) * scl;
+}
+
+Quaternion Quaternion::conjugated() const {
+	return Quaternion(-X, -Y, -Z, W);
+}

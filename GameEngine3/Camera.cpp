@@ -52,10 +52,12 @@ void Camera::updateMatrices() {
 		);
 	}
 
-	vec3 rotation = getWorldRotation();
-	view = mat3::yxz(-rotation.X, -rotation.Y, -rotation.Z);
-	look = mat3::zxy(rotation.X, rotation.Y, rotation.Z);
-	moveDirection2D = mat3::yrot(rotation.Y);
+	Quaternion rot = getWorldRotation().normalized();
+	view = rot;
+	look = rot.conjugated();
+
+	vec3 forward = look * vec3(0, 0, 1);
+	moveDirection2D = mat3::yrot(atan2f(forward.X, forward.Z));
 }
 
 float Camera::fovGL() {
@@ -68,7 +70,7 @@ void Camera::setPlanes(float near, float far) {
 }
 
 void Camera::setPosition(float x, float y, float z) {
-	position = vec3(x, y, z);
+	transform.setPosition(vec3(x, y, z));
 }
 
 int Camera::saveInstanceToFile(FILE* file) {
@@ -102,8 +104,7 @@ Instance* Camera::clone_this() {
 	Camera* newCamera = (Camera*)registerInstance(new Camera(), true);
 	newCamera->name = this->name;
 	newCamera->setParent(this->parent);
-	newCamera->position = this->position;
-	newCamera->rotation = this->rotation;
+	newCamera->transform = this->transform;
 	newCamera->near_plane = this->near_plane;
 	newCamera->far_plane = this->far_plane;
 	newCamera->fov = this->fov;

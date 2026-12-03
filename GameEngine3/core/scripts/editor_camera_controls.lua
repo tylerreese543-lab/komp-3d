@@ -11,6 +11,9 @@ MouseData:SetMouseInputMode(true);
 local g = GamepadData:Get(0);
 local useController = g ~= nil;
 
+
+local cameraYaw = 0;
+local cameraPitch = 0;
 function Tick(deltaTime)
 	
 	if KeyboardData:IsKeyDown(Enum.KeyCode.E) then
@@ -35,13 +38,18 @@ function Tick(deltaTime)
 	camera.Position = camera.Position + moveVector
 
 	if (MouseData:IsRawMouseInput()) then
+		
 
-		camera.Rotation = camera.Rotation + Vector3.new(MouseData.Delta.Y / 300, MouseData.Delta.X / 300, 0);
-		if camera.Rotation.X > math.pi * 0.5 then
-			camera.Rotation.X = math.pi * 0.5
-		elseif camera.Rotation.X < -math.pi * 0.5 then
-			camera.Rotation.X = -math.pi * 0.5
+		cameraYaw = cameraYaw + MouseData.Delta.X * 0.003
+		cameraPitch = cameraPitch + MouseData.Delta.Y * 0.003
+
+		if cameraPitch > math.pi * 0.5 then
+			cameraPitch = math.pi * 0.5
+		elseif cameraPitch < -math.pi * 0.5 then
+			cameraPitch = -math.pi * 0.5
 		end
+		camera.Rotation = Vector3.new(-cameraPitch, -cameraYaw, 0);
+
 	end
 	end
 end

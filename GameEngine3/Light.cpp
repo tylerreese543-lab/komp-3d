@@ -43,8 +43,7 @@ LightData Light::packPoint() {
 DirectionalLightData Light::packDirectional() {
 	DirectionalLightData data;
 	vec3 worldPos = getWorldPosition();
-	vec3 worldRot = getWorldRotation();
-	vec3 look = mat4::yxz(worldRot.X, worldRot.Y, worldRot.Z) * vec3(0, 0, -1);
+	vec3 look = getWorldRotation() * vec3(0, 0, -1);
 	data.position = vec4(worldPos.X, worldPos.Y, worldPos.Z, 1.0f);
 	data.color = vec4(color.X, color.Y, color.Z, intensity);
 	data.direction = vec4(look.X, look.Y, look.Z, isSunLight ? -1.0f : cosf(rangeAngle));

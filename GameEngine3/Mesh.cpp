@@ -144,15 +144,15 @@ Mesh::Mesh() : SpatialInstance() {
 }
 
 void Mesh::setPosition(vec3 pos) {
-	position = pos;
+	transform.setPosition(pos);
 }
 
 void Mesh::setRotation(vec3 rot) {
-	rotation = rot;
+	transform.setRotation(Quaternion::fromEulerYXZ(rot.X, rot.Y, rot.Z));
 }
 
 void Mesh::setScale(vec3 scl) {
-	scale = scl;
+	transform.setScale(scl);
 }
 
 
@@ -187,7 +187,7 @@ void Mesh::render(Camera* camera, bool transparent, int renderLayerTarget) {
 	
 	Geometry* g = (Geometry*)getInstanceById(geometry);
 
-		if (!isInstanceOf(g->type, InstanceType_Geometry)) return;
+	if (!isInstanceOf(g->type, InstanceType_Geometry)) return;
 	if (g->vao == 0 || VAODirty) {
 		g->generateVAO(&program->layout);
 		VAODirty = false;

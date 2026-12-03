@@ -171,8 +171,7 @@ void LuaResource::InitializeLua() {
 		"TriangleStrip", GL_TRIANGLE_STRIP,
 		"Points", GL_POINTS
 	);
-	lua.new_usertype<mat3>("Matrix3"
-	);
+	lua.new_usertype<mat3>("Matrix3");
 	sol::table matrix3_table = lua["Matrix3"];
 
 	matrix3_table["RotateY"]   = &mat3::yrot;
@@ -180,6 +179,48 @@ void LuaResource::InitializeLua() {
     matrix3_table["RotateZ"]   = &mat3::zrot;
     matrix3_table["RotateYXZ"] = &mat3::yxz;
 	matrix3_table["RotateXYZ"] = &mat3::xyz;
+
+	lua.new_usertype<Transform>("Transform",
+
+		"EulerAnglesXYZ", [](float x, float y, float z) {
+			Transform t;
+			t.setRotation(Quaternion::fromEulerXYZ(x, y, z));
+			return t;
+		},
+		"EulerAnglesYXZ", [](float x, float y, float z) {
+			Transform t;
+			t.setRotation(Quaternion::fromEulerYXZ(x, y, z));
+			return t;
+		},
+		"EulerAnglesZXY", [](float x, float y, float z) {
+			Transform t;
+			t.setRotation(Quaternion::fromEulerZXY(x, y, z));
+			return t;
+		},
+		"new", sol::factories(
+			[]() { return Transform(); },
+			[](float x, float y, float z) {
+				Transform t;
+				t.setPosition(vec3(x, y, z));
+				return t;
+			},
+			[](float x, float y, float z, float rx, float ry, float rz) {
+				Transform t;
+				t.setPosition(vec3(x, y, z));
+				t.setRotation(Quaternion::fromEulerXYZ(rx, ry, rz));
+				return t;
+			}
+		),
+
+		"Position", sol::property(&Transform::getPosition),
+		"Rotation", sol::property(&Transform::getRotation),
+
+		sol::meta_function::multiplication, sol::overload(
+			[](const Transform& a, const Transform& b) { 
+				return a * b;
+			}
+		)
+	);
 	lua.new_usertype<vec3>("Vector3",
 		// Allow creating vectors via: Vector3.new() or Vector3.new(x, y, z)
 		sol::constructors<vec3(), vec3(float, float, float), vec3(float)>(),
@@ -361,9 +402,31 @@ void LuaResource::InitializeLua() {
 
 	auto SpatialInstanceType = lua.new_usertype<SpatialInstance>(getInstanceNameFromType(InstanceType_Spatial),
 		sol::base_classes, sol::bases<Instance>(),
-		"Position", &SpatialInstance::position,
-		"Rotation", &SpatialInstance::rotation,
-		"Scale", &SpatialInstance::scale,
+		"Position", sol::property(
+			[](SpatialInstance* self, sol::this_state ts) {
+				return self->transform.getPosition();
+			},
+			[](SpatialInstance* self, sol::this_state ts, vec3 pos) {
+				self->transform.setPosition(pos);
+			}
+		),
+		"Rotation", sol::property(
+			[](SpatialInstance* self, sol::this_state ts) {
+				return vec3(self->transform.getRotation());
+			},
+			[](SpatialInstance* self, sol::this_state ts, vec3 q) {
+				self->transform.setRotation(Quaternion::fromEulerYXZ(q.X, q.Y, q.Z));
+			}
+		),
+		"Scale", sol::property(
+			[](SpatialInstance* self, sol::this_state ts) {
+				return self->transform.getScale();
+			},
+			[](SpatialInstance* self, sol::this_state ts, vec3 scale) {
+				self->transform.setScale(scale);
+			}
+		),
+		"Transform", &SpatialInstance::transform,
 		"WorldPosition", sol::property(&SpatialInstance::getWorldPosition),
 		"WorldRotation", sol::property(&SpatialInstance::getWorldRotation),
 		"WorldScale", sol::property(&SpatialInstance::getWorldScale)
@@ -403,10 +466,7 @@ void LuaResource::InitializeLua() {
 		"new", sol::factories([](sol::this_state ts) {
 			return InstanceToSolObj(ts, new Mesh());
 		}),
-		"Position", &Mesh::position,
 		"Visible", &Mesh::visible,
-		"Rotation", &Mesh::rotation,
-		"Scale", &Mesh::scale,
 
 		"Material", sol::property(
 			[](Mesh* self, sol::this_state ts) {

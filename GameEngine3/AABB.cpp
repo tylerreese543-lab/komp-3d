@@ -101,12 +101,12 @@ bool Collision3D::checkCollision(Collision3D* other) const {
 }
 
 void Collision3D::setPosition(const vec3& pos) {
-	position = pos;
+	transform.setPosition(pos);
 	updateBoundingBox();
 }
 
 void Collision3D::setSize(const vec3& newSize) {
-	scale = newSize;
+	transform.setScale(newSize);
 	updateBoundingBox();
 }
 
@@ -138,8 +138,6 @@ Instance* Collision2D::clone_this() {
 
 Instance* Collision3D::clone_this() {
 	Collision3D* newCollider = (Collision3D*)registerInstance(new Collision3D(*this), true);
-	newCollider->position = this->position;
-	newCollider->scale = this->scale;
 	newCollider->updateBoundingBox();
 	newCollider->makeActive();
 	return newCollider;
@@ -324,9 +322,9 @@ void Collision3D::updateBoundingBox() {
 		}
 
 		//Inherit transform entirely from the parent
-		position = parentGeometry->boundingBoxMin; // Center the collider on the parent mesh's bounding box
-		rotation = vec3(0, 0, 0);
-		scale = parentGeometry->boundingBoxMax - parentGeometry->boundingBoxMin;
+		this->transform.setPosition(parentGeometry->boundingBoxMin); // Center the collider on the parent mesh's bounding box
+		this->transform.setRotation(Quaternion());
+		this->transform.setScale(parentGeometry->boundingBoxMax - parentGeometry->boundingBoxMin);
 
 		/*vec3 corners[8] = {
 			vec3(parentGeometry->boundingBoxMin.X, parentGeometry->boundingBoxMin.Y, parentGeometry->boundingBoxMin.Z),
