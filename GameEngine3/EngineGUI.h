@@ -8,6 +8,7 @@
 #include "GameInstance.h"
 #include <PUGIXML/pugixml.hpp>
 #include "JSONResource.h"
+#include "SpatialInstance.h"
 class EngineGUI {
 	
 
@@ -113,8 +114,8 @@ public:
 	static void updateSelectedInstanceHash();
 
 	//Short hand for converting rotation to radians;
-	static void DrawRotationFloat3(vec3* edit);
-	static void DrawRotationFloat3(Quaternion* edit);
+	static bool DrawRotationFloat3(vec3* edit);
+	static bool DrawRotationFloat3(Quaternion* edit);
 	static bool DrawEyeDropper(std::string text, Instance* inst, int id, int reason = 0, int toolTip = -1, int specificType = -1);
 
 	static void setAxisMovementMode(bool isMoving);
@@ -133,4 +134,6 @@ public:
 
 	//false = load, true = save
 	static void EditorSettingsAction(bool save = false);
+
+	static void DrawTransformGroup(Transform* transform, bool allowPosition = true, bool allowRotation = true, bool allowScale = true);
 };

@@ -96,8 +96,8 @@ int main() {
 	gizmoMeshTX->isEditorIntrinsic = true;
 	gizmoMeshTX->name = "MeshTranslateX";
 	gizmoMeshTX->setParent(positionGizmoMesh);
-	gizmoMeshTX->position = vec3(5, 0, 0);
-	gizmoMeshTX->scale = vec3(3.0, 0.3, 0.3);
+	gizmoMeshTX->setPosition(vec3(5, 0, 0));
+	gizmoMeshTX->setScale(vec3(3.0, 0.3, 0.3));
 	gizmoMeshTX->material = GizmoMaterialX->getId();
 	gizmoMeshTX->geometry = cubeGeom->getId();
 	Scene::translateInstance[eAxis_X - 1] = gizmoMeshTX->getId();
@@ -106,8 +106,8 @@ int main() {
 	gizmoMeshTY->isEditorIntrinsic = true;
 	gizmoMeshTY->name = "MeshTranslateY";
 	gizmoMeshTY->setParent(positionGizmoMesh);
-	gizmoMeshTY->position = vec3(0, 5, 0);
-	gizmoMeshTY->scale = vec3(0.3, 3.0, 0.3);
+	gizmoMeshTY->setPosition(vec3(0, 5, 0));
+	gizmoMeshTY->setScale(vec3(0.3, 3.0, 0.3));
 	gizmoMeshTY->material = GizmoMaterialY->getId();
 	gizmoMeshTY->geometry = cubeGeom->getId();
 	Scene::translateInstance[eAxis_Y - 1] = gizmoMeshTY->getId();
@@ -116,8 +116,8 @@ int main() {
 	gizmoMeshTZ->isEditorIntrinsic = true;
 	gizmoMeshTZ->name = "MeshTranslateZ";
 	gizmoMeshTZ->setParent(positionGizmoMesh);
-	gizmoMeshTZ->position = vec3(0, 0, 5);
-	gizmoMeshTZ->scale = vec3(0.3, 0.3, 3.0);
+	gizmoMeshTZ->setPosition(vec3(0, 0, 5));
+	gizmoMeshTZ->setScale(vec3(0.3, 0.3, 3.0));
 	gizmoMeshTZ->material = GizmoMaterialZ->getId();
 	gizmoMeshTZ->geometry = cubeGeom->getId();
 	Scene::translateInstance[eAxis_Z - 1] = gizmoMeshTZ->getId();
@@ -126,8 +126,8 @@ int main() {
 	gizmoMeshO->isEditorIntrinsic = true;
 	gizmoMeshO->name = "MeshTransformOrigin";
 	gizmoMeshO->setParent(positionGizmoMesh);
-	gizmoMeshO->position = vec3(0, 0, 0);
-	gizmoMeshO->scale = vec3(0.3, 0.3, 0.3);
+	gizmoMeshO->setPosition(vec3(0, 0, 0));
+	gizmoMeshO->setScale(vec3(0.3, 0.3, 0.3));
 	gizmoMeshO->material = GizmoMaterialO->getId();
 	gizmoMeshO->geometry = cubeGeom->getId();
 	Scene::originTransformInstance = gizmoMeshO->getId();
@@ -138,7 +138,7 @@ int main() {
 		for (int s = 0; s < 2; s++) {
 			Mesh* h = new Mesh();
 			h->isEditorIntrinsic = true;
-			h->scale = vec3(.5, .5, .5);
+			h->setScale(vec3(.5, .5, .5));
 			h->name = std::string("MeshScale") + (s ? "Neg" : "Pos") + axisNames[a];
 			h->setParent(positionGizmoMesh);
 			h->material = scaleMats[a]->getId();
@@ -202,7 +202,6 @@ int main() {
 	 that are consistent across all load 
 	/ save for editor intrinsic resources.
 	This will allow for consistent references to these resources across scenes and saves. */
-
 
 
 	ImageResource* diffuse_FBOPortRender = new ImageResource(eMaterialTexture_Diffuse);

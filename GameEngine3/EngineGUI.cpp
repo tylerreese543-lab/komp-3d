@@ -316,12 +316,7 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 				endEyeDropper(&mesh->geometry);
 				mesh->VAODirty = true;
 			}
-			ImGui::InputFloat3("Position", (float*)&mesh->position);
-			renderTooltipForItem(IDS_IATTR_POSITION);
-			DrawRotationFloat3(&mesh->rotation);
-			renderTooltipForItem(IDS_IATTR_ROTATION);
-			ImGui::InputFloat3("Scale", (float*)&mesh->scale);
-			renderTooltipForItem(IDS_IATTR_SCALE);
+			DrawTransformGroup(&mesh->transform);
 			Instance* meshMat = Instance::getInstanceById(mesh->material);
 
 
@@ -360,9 +355,9 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 
 		if (inst->type == Instance::InstanceType_Camera) {
 			Camera* m = (Camera*)inst;
-			ImGui::InputFloat3("Position", (float*)&m->position);
+			ImGui::InputFloat3("Position", (float*)&m->transform.position);
 			renderTooltipForItem(IDS_IATTR_POSITION);
-			DrawRotationFloat3(&m->rotation);
+			DrawRotationFloat3(&m->transform.rotation);
 			renderTooltipForItem(IDS_IATTR_ROTATION);
 			ImGui::Checkbox("Orthographic", &m->isOrthographic);
 			ImGui::SliderFloat("Field Of View", &m->fov, 0.0f, 180.0f, "FOV: %.3f deg");
@@ -418,12 +413,12 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 		}
 		if (inst->type == Instance::InstanceType_Collision3D) {
 			Collision3D* m = (Collision3D*)inst;
-			vec3 position = m->position;
-			vec3 size = m->scale;
+			vec3 position = m->transform.position;
+			vec3 size = m->transform.scale;
 			if (ImGui::InputFloat3("Position", (float*)&position)) {
 				m->setPosition(position);
 			};
-			DrawRotationFloat3(&m->rotation);
+			DrawRotationFloat3(&m->transform.rotation);
 			renderTooltipForItem(IDS_IATTR_POSITION);
 			if (ImGui::InputFloat3("Size", (float*)&size)) {
 				m->setSize(size);
@@ -532,11 +527,11 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 		if (inst->type == Instance::InstanceType_PointLight) {
 			Light* m = (Light*)inst;
 
-			ImGui::InputFloat3("Position", (float*)&m->position);
+			ImGui::InputFloat3("Position", (float*)&m->transform.position);
 			ImGui::ColorEdit3("Color", (float*)&m->color);
 			renderTooltipForItem(IDS_IATTR_POSITION);
 			ImGui::InputFloat("Intensity", (float*)&m->intensity);
-			DrawRotationFloat3(&m->rotation);
+			DrawRotationFloat3(&m->transform.rotation);
 
 			float range = m->rangeAngle * (180.0f / PI);
 			if (ImGui::SliderFloat("Range", &range, 0, 90, "%.1f degrees")) {
@@ -966,20 +961,27 @@ bool EngineGUI::isEyeDropperValidAndOfType(int type) {
 	}
 }
 
-void EngineGUI::DrawRotationFloat3(vec3* edit) {
+bool EngineGUI::DrawRotationFloat3(vec3* edit) {
 	vec3 degrees = *edit * (180 / PI);
 
 	if (ImGui::InputFloat3("Rotation", (float*)&degrees)) {
 		*edit = degrees * (PI / 180);
+		return true;
 	}
+	return false;
 }
-void EngineGUI::DrawRotationFloat3(Quaternion* edit) {
+bool EngineGUI::DrawRotationFloat3(Quaternion* edit) {
+
+	
 	vec3 degrees = edit->toEulerYXZ() * (180 / PI);
 
 	if (ImGui::InputFloat3("Rotation", (float*)&degrees)) {
 		degrees = vec3(fmod(degrees.X, 360.0f), fmod(degrees.Y, 360.0f), fmod(degrees.Z, 360.0f)) * (PI / 180);
 		*edit = Quaternion::fromEulerYXZ(degrees.X, degrees.Y, degrees.Z);
+		return true;
 	}
+
+	return false;
 }
 void EngineGUI::calculateMouseRayDirection() {
 	MouseData md = Graphics::getInstance()->mouse_data;
@@ -1040,12 +1042,12 @@ void EngineGUI::DrawGizmo() {
 	Mesh* gizmoAnchor = (Mesh*)tz->parent;
 	if (!gizmoAnchor) return;
 
-	gizmoAnchor->position = si->getWorldPosition();
+	gizmoAnchor->transform.position = si->getWorldPosition();
 
-	gizmoAnchor->scale = vec3(1.0f, 1.0f, 1.0f) * (si->getWorldPosition() - Scene::getCurrentCamera()->position).gmag() * 0.05f;
+	gizmoAnchor->transform.scale = vec3(1.0f, 1.0f, 1.0f) * (si->getWorldPosition() - Scene::getCurrentCamera()->transform.position).gmag() * 0.05f;
 
-	if (gizmoLocalSpace) gizmoAnchor->rotation = si->getWorldRotation();
-	else gizmoAnchor->rotation = Quaternion();
+	if (gizmoLocalSpace) gizmoAnchor->transform.rotation = si->getWorldRotation();
+	else gizmoAnchor->transform.rotation = Quaternion();
 
 	glClearStencil(100);
 	glStencilMask(0xFF);
@@ -1114,14 +1116,14 @@ void EngineGUI::setAxisMovementMode(bool isMoving) {
 			SpatialInstance* parentSpatial = si->getNextSpatialParent();
 			gizmoParentRotation = parentSpatial ? parentSpatial->getWorldRotation() : Quaternion();
 			gizmoStartWorldRot = si->getWorldRotation();
-			originalObjectRotation = si->rotation;
+			originalObjectRotation = si->transform.rotation;
 
 			vec3 localAxis = vec3::axis(axisSelected);
 			originalObjectAxis = gizmoLocalSpace ? gizmoStartWorldRot * localAxis : localAxis; // world-space axis
 			gizmoAxisOffset = getRotateDistanceAlongAxis();
 		}
 		else if (gizmoType == GizmoType_Scale) {
-			gizmoStartScale = si->scale;
+			gizmoStartScale = si->transform.scale;
 
 			vec3 center = si->getWorldPosition();
 			mat3 rotationMatrix = si->getWorldRotation();
@@ -1157,7 +1159,7 @@ void EngineGUI::updateGizmoObjectScale() {
 	// Scale: local scale is proportional to world size
 	vec3 newScale = gizmoStartScale;
 	axisRef(newScale, axisSelected) *= newSize / gizmoStartSize;
-	si->scale = newScale;
+	si->transform.scale = newScale;
 
 	// Position: the box center sits halfway between the fixed face and the dragged face
 	vec3 newCenter = gizmoFixedPoint + originalObjectAxis * (newSize * 0.5f);
@@ -1165,10 +1167,10 @@ void EngineGUI::updateGizmoObjectScale() {
 	SpatialInstance* parentSpatial = si->getNextSpatialParent();
 	if (parentSpatial) {
 		vec4 local = parentSpatial->getWorldTransform().inverse() * vec4(newCenter.X, newCenter.Y, newCenter.Z, 1.0f);
-		si->position = vec3(local.X, local.Y, local.Z);
+		si->transform.position = vec3(local.X, local.Y, local.Z);
 	}
 	else {
-		si->position = newCenter;
+		si->transform.position = newCenter;
 	}
 }
 
@@ -1250,7 +1252,7 @@ void EngineGUI::updateGizmoObjectRotate() {
 	Quaternion D = Quaternion::fromAxisAngle(originalObjectAxis, delta);
 	Quaternion newWorld = D * gizmoStartWorldRot;
 	Quaternion newLocal = gizmoParentRotation * newWorld;
-	si->rotation = newLocal.normalized();
+	si->transform.setRotation(newLocal.normalized());
 }
 void EngineGUI::updateGizmoObjectTranslate() {
 
@@ -1282,14 +1284,14 @@ void EngineGUI::updateGizmoObjectTranslate() {
 			inverseParentTransform *
 			vec4(newWorldPosition.X, newWorldPosition.Y, newWorldPosition.Z, 1.0f);
 
-		si->position = vec3(
+		si->transform.setPosition(vec3(
 			localPosition.X,
 			localPosition.Y,
 			localPosition.Z
-		);
+		));
 	}
 	else {
-		si->position = newWorldPosition;
+		si->transform.setPosition(newWorldPosition);
 
 	}
 }
@@ -1336,20 +1338,20 @@ void EngineGUI::DrawScaleGizmo(Instance* s) {
 	if (!anchor) return;
 
 	Camera* cam = Scene::getCurrentCamera();
-	anchor->position = si->getWorldPosition();
-	anchor->rotation = si->getWorldRotation(); // scaling always follows the object's own axes
-	anchor->scale = vec3(1.0f, 1.0f, 1.0f);
+	anchor->setPosition(si->getWorldPosition());
+	anchor->setRotation(si->getWorldRotation()); // scaling always follows the object's own axes
+	anchor->setScale(vec3(1.0f, 1.0f, 1.0f));
 
 	vec3 half = si->getWorldScale() * kScaleHalfExtent;
-	float handleSize = (si->getWorldPosition() - cam->position).gmag() * 0.03f;
+	float handleSize = (si->getWorldPosition() - cam->transform.getPosition()).gmag() * 0.03f;
 
 	for (int a = eAxis_X; a <= eAxis_Z; a++) {
 		for (int s = 0; s < 2; s++) {
 			Mesh* h = handles[(a - 1) * 2 + s];
 			vec3 p(0, 0, 0);
 			axisRef(p, a) = (s ? -1.0f : 1.0f) * axisRef(half, a);
-			h->position = p;
-			h->scale = vec3(handleSize, handleSize, handleSize);
+			h->setPosition(p);
+			h->setScale(vec3(handleSize, handleSize, handleSize));
 		}
 	}
 
@@ -1435,7 +1437,7 @@ bool EngineGUI::isEditorConsumeKeyInput(int key, int scancode, int action, int m
 				SpatialInstance* si = (SpatialInstance*)i;
 				Camera* cam = Scene::getCurrentCamera();
 				if (cam) {
-					cam->position = si->getWorldPosition() - (vec3(0, 0, 5 * ((si->getHalfExtents() * si->getWorldScale()).gmag())) * cam->look);
+					cam->transform.setPosition(si->getWorldPosition() - (vec3(0, 0, 5 * ((si->getHalfExtents() * si->getWorldScale()).gmag())) * cam->look));
 					return true;
 				}
 			}
@@ -1458,4 +1460,28 @@ void EngineGUI::OpenAddInstanceModal(int parentId) {
 	instanceAddParentId = parentId == -1 ? Scene::getCurrentScene()->getId() : parentId;
 	isModalAddInstanceOpen = true;
 	search[0] = '\0'; // Clear the search buffer when opening the modal
+}
+
+void EngineGUI::DrawTransformGroup(Transform* transform, bool position, bool rotation, bool scale) {
+	if (position) {
+
+		vec3 pos = transform->getPosition();
+		if (ImGui::InputFloat3("Position", (float*)&pos)) {
+			transform->setPosition(pos);
+		}
+	}
+	if (rotation) {
+
+		Quaternion euler = transform->getRotation();
+		if (DrawRotationFloat3(&euler)) {
+			transform->setRotation(euler);
+		}
+	}
+	if (scale) {
+
+		vec3 scale = transform->getScale();
+		if (ImGui::InputFloat3("Scale", (float*)&scale)) {
+			transform->setScale(scale);
+		}
+	}
 }

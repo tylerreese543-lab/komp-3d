@@ -1,6 +1,48 @@
 #pragma once
 #include "GameInstance.h"
 #include "Graphics/matrix.h"
+
+
+
+class Transform {
+
+public:
+
+	vec3 position;
+	Quaternion rotation;
+	vec3 scale;
+	Transform();
+	Transform(vec3 pos);
+	Transform(vec3 pos, Quaternion rot, vec3 scl);
+	mat4 getMatrix() const;
+
+	vec3 getPosition() const;
+	Quaternion getRotation() const;
+	vec3 getScale() const;
+	void setPosition(vec3 pos);
+	void setRotation(Quaternion rot);
+	void setScale(vec3 scl);
+
+	operator std::string() const {
+		return "Position: " + std::string(position) + ", Rotation: " + std::string(rotation) + ", Scale: " + std::string(scale);
+	}
+
+	operator mat4() const {
+		return getMatrix();
+	}
+
+	bool operator== (const Transform& other) const {
+		return position == other.position && rotation == other.rotation && scale == other.scale;
+	}
+
+	bool operator != (const Transform& other) const {
+		return !(*this == other);
+	}
+
+	Transform operator* (const Transform& t) const {
+		return Transform(position + t.position, rotation * t.rotation, scale * t.scale);
+	}
+};
 class SpatialInstance : public Instance
 {
 
@@ -11,18 +53,13 @@ public:
 	SpatialInstance();
 
 	virtual void update(float deltaTime, bool isStudio);
-	vec3 position;
-	Quaternion rotation;
-	vec3 scale;
+	Transform transform;
 
-	vec3 cachedPosition;
-	Quaternion cachedRotation;
-	vec3 cachedScale;
+	Transform cachedTransform;
 
 	mat4 cachedLocalTransform;
 
 
-	mat4 getRawTransform();
 	mat4 getLocalTransform();
 	mat4 getWorldTransform();
 

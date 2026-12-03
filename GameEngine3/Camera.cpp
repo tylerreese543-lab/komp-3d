@@ -70,7 +70,7 @@ void Camera::setPlanes(float near, float far) {
 }
 
 void Camera::setPosition(float x, float y, float z) {
-	position = vec3(x, y, z);
+	transform.setPosition(vec3(x, y, z));
 }
 
 int Camera::saveInstanceToFile(FILE* file) {
@@ -104,8 +104,7 @@ Instance* Camera::clone_this() {
 	Camera* newCamera = (Camera*)registerInstance(new Camera(), true);
 	newCamera->name = this->name;
 	newCamera->setParent(this->parent);
-	newCamera->position = this->position;
-	newCamera->rotation = this->rotation;
+	newCamera->transform = this->transform;
 	newCamera->near_plane = this->near_plane;
 	newCamera->far_plane = this->far_plane;
 	newCamera->fov = this->fov;
