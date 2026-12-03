@@ -69,9 +69,6 @@ public:
 	static float getHalfExtentForSelectedInstance(Instance* si, int axis);
 
 
-	static float gizmoSnapPhysical; //How much do we snap on translate/scaling
-	static float gizmoSnapOrientation; //How much do we snap on rotation
-
 
 	enum GizmoType {
 		GizmoType_Translate = 0,
@@ -89,7 +86,6 @@ public:
 	static Quaternion originalObjectRotation;
 	static vec3 originalObjectAxis;
 
-	static bool gizmoLocalSpace;      // true = rotate around the object's own axes
 	static Quaternion gizmoParentRotation;  // P
 	static Quaternion gizmoStartWorldRot;   // W0
 	static vec3 newTransform;

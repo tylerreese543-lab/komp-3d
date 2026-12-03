@@ -252,3 +252,28 @@ int JSONResource::getNumSaveBytes() {
 	}
 	return size;
 }
+
+bool JSONObject::missing() {
+	JSONObject* r = getRoot();
+
+	if (!r) {
+		//debug_log("Error: Root JSONObject is no longer valid. Returning nullptr.\n");
+		//Set root to nullptr to prevent dangling pointer access. Once a root is deleted a leaf should have no chance of re-accessing it.
+		return true;
+	}
+	nlohmann::json* dat = r->getData();
+	if (!dat->contains(dataPtr)) {
+		return true;
+	}
+	return getData()->is_null();
+}
+
+bool JSONObject::missing(std::string key) {
+	return this->at(key).missing();
+}
+
+void JSONObject::setDataIfMissing(std::string key, nlohmann::json newData) {
+	if (this->missing(key)) {
+		this->at(key).setData(newData);
+	}
+}

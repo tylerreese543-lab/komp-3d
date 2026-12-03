@@ -45,12 +45,9 @@ vec3 EngineGUI::originalObjectTransform;
 vec3 EngineGUI::originalObjectAxis;
 vec3 EngineGUI::newTransform;
 float EngineGUI::gizmoAxisOffset;
-float EngineGUI::gizmoSnapPhysical = 1;
-float EngineGUI::gizmoSnapOrientation = 45;
 pugi::xml_document EngineGUI::tooltipsXML;
 bool EngineGUI::wasXMLSuccessful = false;
 bool EngineGUI::isGizmoActive = false;
-bool EngineGUI::gizmoLocalSpace = false;      // true = rotate around the object's own axes
 Quaternion EngineGUI::gizmoParentRotation;  // P
 Quaternion EngineGUI::gizmoStartWorldRot;   // W0
 Quaternion EngineGUI::originalObjectRotation;
@@ -1061,7 +1058,7 @@ void EngineGUI::DrawGizmo() {
 
 	gizmoAnchor->transform.scale = vec3(1.0f, 1.0f, 1.0f) * (si->getWorldPosition() - Scene::getCurrentCamera()->transform.position).gmag() * 0.05f;
 
-	if (gizmoLocalSpace) gizmoAnchor->transform.rotation = si->getWorldRotation();
+	if (editorSettings["gizmo_local_space"]) gizmoAnchor->transform.rotation = si->getWorldRotation();
 	else gizmoAnchor->transform.rotation = Quaternion();
 
 	glClearStencil(0);
@@ -1140,7 +1137,7 @@ void EngineGUI::setAxisMovementMode(bool isMoving) {
 			originalObjectRotation = si->transform.rotation;
 
 			vec3 localAxis = vec3::axis(axisSelected);
-			originalObjectAxis = gizmoLocalSpace ? gizmoStartWorldRot * localAxis : localAxis; // world-space axis
+			originalObjectAxis = editorSettings["gizmo_local_space"] ? gizmoStartWorldRot * localAxis : localAxis; // world-space axis
 			gizmoAxisOffset = getRotateDistanceAlongAxis();
 		}
 		else if (gizmoType == GizmoType_Scale) {
@@ -1172,6 +1169,7 @@ void EngineGUI::updateGizmoObjectScale() {
 	// New world size of the box along the axis: original size + how far the mouse has moved.
 	float newSize = gizmoStartSize + (getDragDistanceAlongWorldAxis(gizmoFixedPoint, originalObjectAxis) - gizmoStartGrab);
 
+	float gizmoSnapPhysical = float(editorSettings["snap_physical"]);
 	if (gizmoSnapPhysical > 0.0f) {
 		newSize = roundf(newSize / gizmoSnapPhysical) * gizmoSnapPhysical;
 	}
@@ -1216,7 +1214,7 @@ float EngineGUI::getMoveDistanceAlongAxis() {
 	vec3 gizmoPosition = originalObjectTransform;
 
 	// Transform the selected object's local X axis into world space.
-	mat3 rotationMatrix = gizmoLocalSpace ? mat3(si->getWorldRotation()) : mat3();
+	mat3 rotationMatrix = editorSettings["gizmo_local_space"] ? mat3(si->getWorldRotation()) : mat3();
 	vec3 axis = (rotationMatrix * vec3(originalObjectAxis.X, originalObjectAxis.Y, originalObjectAxis.Z)).smag(1.0f);
 
 	vec3 cameraToGizmo = (gizmoPosition - cameraPosition).smag(1.0f);
@@ -1284,7 +1282,7 @@ void EngineGUI::updateGizmoObjectTranslate() {
 	if (!si) return;
 
 
-	mat3 rotationMatrix = gizmoLocalSpace ? mat3(si->getWorldRotation()) : mat3();
+	mat3 rotationMatrix = editorSettings["gizmo_local_space"] ? mat3(si->getWorldRotation()) : mat3();
 	vec3 axis = (rotationMatrix * vec3(originalObjectAxis.X, originalObjectAxis.Y, originalObjectAxis.Z)).smag(1.0f);
 
 	float axisDistance = getMoveDistanceAlongAxis() - gizmoAxisOffset;
@@ -1428,42 +1426,44 @@ bool EngineGUI::isEditorConsumeKeyInput(int key, int scancode, int action, int m
 	}
 
 	//Ctrl + D = clone
-	if (key == GLFW_KEY_D && (mods & GLFW_MOD_CONTROL)) {
-		if (Instance::getInstanceById(selectedInstanceId));
-		selectInstance(Instance::getInstanceById(selectedInstanceId)->clone());
 
-		return true;
-	}
+	if (action == GLFW_PRESS) {
+		if (key == GLFW_KEY_D && (mods & GLFW_MOD_CONTROL)) {
+			if (Instance::getInstanceById(selectedInstanceId));
+			selectInstance(Instance::getInstanceById(selectedInstanceId)->clone());
 
-	if (key == GLFW_KEY_I && (mods & GLFW_MOD_CONTROL)) {
-
-		OpenAddInstanceModal(selectedInstanceId);
-		return true;
-	}
-
-	if (key == GLFW_KEY_DELETE) {
-		if (Instance::getInstanceById(selectedInstanceId)) {
-			Instance::destroyQueue.insert(Instance::getInstanceById(selectedInstanceId));
-			selectInstance(nullptr);
 			return true;
 		}
-	}
 
-	//F = focus on selected instance (if it is a spatial instance)
-	if (key == GLFW_KEY_F) {
-		Instance* i = Instance::getInstanceById(selectedInstanceId);
-		if (i) {
-			if (Instance::isInstanceOf(i->type, Instance::InstanceType_Spatial)) {
-				SpatialInstance* si = (SpatialInstance*)i;
-				Camera* cam = Scene::getCurrentCamera();
-				if (cam) {
-					cam->transform.setPosition(si->getWorldPosition() - (vec3(0, 0, 5 * ((si->getHalfExtents() * si->getWorldScale()).gmag())) * cam->look));
-					return true;
+		if (key == GLFW_KEY_I && (mods & GLFW_MOD_CONTROL)) {
+
+			OpenAddInstanceModal(selectedInstanceId);
+			return true;
+		}
+
+		if (key == GLFW_KEY_DELETE) {
+			if (Instance::getInstanceById(selectedInstanceId)) {
+				Instance::destroyQueue.insert(Instance::getInstanceById(selectedInstanceId));
+				selectInstance(nullptr);
+				return true;
+			}
+		}
+
+		//F = focus on selected instance (if it is a spatial instance)
+		if (key == GLFW_KEY_F) {
+			Instance* i = Instance::getInstanceById(selectedInstanceId);
+			if (i) {
+				if (Instance::isInstanceOf(i->type, Instance::InstanceType_Spatial)) {
+					SpatialInstance* si = (SpatialInstance*)i;
+					Camera* cam = Scene::getCurrentCamera();
+					if (cam) {
+						cam->transform.setPosition(si->getWorldPosition() - (vec3(0, 0, 5 * ((si->getHalfExtents() * si->getWorldScale()).gmag())) * cam->look));
+						return true;
+					}
 				}
 			}
 		}
 	}
-
 	return false;
 }
 
@@ -1473,6 +1473,10 @@ void EngineGUI::EditorSettingsAction(bool action) {
 	}
 	else {
 		editorSettings.loadFromFile("core://editorSettings.json");
+
+		editorSettings.setDataIfMissing("snap_physical", 0.1f);
+		editorSettings.setDataIfMissing("snap_orientation", 15.0f);
+		editorSettings.setDataIfMissing("gizmo_local_space", true);
 	}
 }
 

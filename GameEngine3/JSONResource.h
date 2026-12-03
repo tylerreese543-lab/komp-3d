@@ -32,7 +32,11 @@ public:
 	void saveToFile(std::string filepath);
 	void deriveFrom(JSONObject* parent, std::string key);
 
+	bool missing();
+	bool missing(std::string key);
 
+
+	void setDataIfMissing(std::string key, nlohmann::json newData);
 	int length();
 	JSONObject at(std::string key);
 
