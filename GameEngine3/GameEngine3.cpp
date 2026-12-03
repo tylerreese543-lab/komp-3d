@@ -131,7 +131,6 @@ int main() {
 	gizmoMeshO->isEditorIntrinsic = true;
 	gizmoMeshO->name = "MeshTransformOrigin";
 	gizmoMeshO->setParent(positionGizmoMesh);
-	gizmoMeshO->position = vec3(0, 0, 0);;
 	gizmoMeshO->material = GizmoMaterialO->getId();
 	gizmoMeshO->geometry = scaleHandleGeom->getId();
 	Scene::originTransformInstance = gizmoMeshO->getId();
@@ -142,7 +141,7 @@ int main() {
 		for (int s = 0; s < 2; s++) {
 			Mesh* h = new Mesh();
 			h->isEditorIntrinsic = true;
-			h->scale = vec3(.5, .5, .5);
+			h->setScale(vec3(.5, .5, .5));
 			h->name = std::string("MeshScale") + (s ? "Neg" : "Pos") + axisNames[a];
 			h->setParent(positionGizmoMesh);
 			h->material = scaleMats[a]->getId();
