@@ -115,7 +115,7 @@ int main() {
 	gizmoMeshTY->isEditorIntrinsic = true;
 	gizmoMeshTY->name = "MeshTranslateY";
 	gizmoMeshTY->setParent(positionGizmoMesh);
-	gizmoMeshTY->setRotation(vec3(0, 0, 0));
+	gizmoMeshTY->setRotation(vec3(-PI/2, 0, 0));
 	gizmoMeshTY->material = GizmoMaterialY->getId();
 	Scene::translateInstance[eAxis_Y - 1] = gizmoMeshTY->getId();
 
@@ -123,7 +123,7 @@ int main() {
 	gizmoMeshTZ->isEditorIntrinsic = true;
 	gizmoMeshTZ->name = "MeshTranslateZ";
 	gizmoMeshTZ->setParent(positionGizmoMesh);
-	gizmoMeshTZ->setRotation(vec3(-PI/2, 0, 0));
+	gizmoMeshTZ->setRotation(vec3(0, 0, 0));
 	gizmoMeshTZ->material = GizmoMaterialZ->getId();
 	Scene::translateInstance[eAxis_Z - 1] = gizmoMeshTZ->getId();
 
