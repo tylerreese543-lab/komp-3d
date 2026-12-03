@@ -11,6 +11,8 @@ class Scene : public Instance
 
 public:
 
+
+	static int gizmoGeometry[3];
 	static int translateInstance[3];
 	static int scaleInstance[6];
 	static int originTransformInstance;

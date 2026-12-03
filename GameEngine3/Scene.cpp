@@ -16,6 +16,10 @@
 int Scene::translateInstance[] = {
 	-1, -1, -1
 };
+
+int Scene::gizmoGeometry[3] = {
+	-1, -1, -1
+};
 int Scene::scaleInstance[] = {
 	-1, -1, -1, -1, -1, -1
 };

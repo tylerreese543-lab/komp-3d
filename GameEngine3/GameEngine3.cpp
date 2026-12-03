@@ -84,10 +84,21 @@ int main() {
 	GizmoMaterialO->setShader(nullptr);
 	GizmoMaterialO->diffuseColor = vec4(1, 1, 1, 0.5);
 	GizmoMaterialO->isEditorIntrinsic = true;
-	Geometry* cubeGeom = new Geometry();
-	cubeGeom->isEditorIntrinsic = true;
-	cubeGeom->name = "CubeGeom";
-	cubeGeom->loadFromFile("res://models/Cube.fbx");
+	Geometry* translateHandleGeom = new Geometry();
+	translateHandleGeom->isEditorIntrinsic = true;
+	translateHandleGeom->name = "TranslateHandleGeom";
+	translateHandleGeom->loadFromFile("core://models/gizmo.fbx", "Translate");
+	Scene::gizmoGeometry[0] = translateHandleGeom->getId();
+	Geometry* rotateHandleGeom = new Geometry();
+	rotateHandleGeom->isEditorIntrinsic = true;
+	rotateHandleGeom->name = "RotateHandleGeom";
+	rotateHandleGeom->loadFromFile("core://models/gizmo.fbx", "Rotate");
+	Scene::gizmoGeometry[1] = rotateHandleGeom->getId();
+	Geometry* scaleHandleGeom = new Geometry();
+	scaleHandleGeom->isEditorIntrinsic = true;
+	scaleHandleGeom->name = "ScaleHandleGeom";
+	scaleHandleGeom->loadFromFile("core://models/gizmo.fbx", "Scale");
+	Scene::gizmoGeometry[2] = scaleHandleGeom->getId();
 
 	Mesh* positionGizmoMesh = new Mesh();
 	positionGizmoMesh->isEditorIntrinsic = true;
@@ -96,40 +107,33 @@ int main() {
 	gizmoMeshTX->isEditorIntrinsic = true;
 	gizmoMeshTX->name = "MeshTranslateX";
 	gizmoMeshTX->setParent(positionGizmoMesh);
-	gizmoMeshTX->position = vec3(5, 0, 0);
-	gizmoMeshTX->scale = vec3(3.0, 0.3, 0.3);
+	gizmoMeshTX->setRotation(vec3(0, -PI/2, 0));
 	gizmoMeshTX->material = GizmoMaterialX->getId();
-	gizmoMeshTX->geometry = cubeGeom->getId();
 	Scene::translateInstance[eAxis_X - 1] = gizmoMeshTX->getId();
 
 	Mesh* gizmoMeshTY = new Mesh();
 	gizmoMeshTY->isEditorIntrinsic = true;
 	gizmoMeshTY->name = "MeshTranslateY";
 	gizmoMeshTY->setParent(positionGizmoMesh);
-	gizmoMeshTY->position = vec3(0, 5, 0);
-	gizmoMeshTY->scale = vec3(0.3, 3.0, 0.3);
+	gizmoMeshTY->setRotation(vec3(0, 0, 0));
 	gizmoMeshTY->material = GizmoMaterialY->getId();
-	gizmoMeshTY->geometry = cubeGeom->getId();
 	Scene::translateInstance[eAxis_Y - 1] = gizmoMeshTY->getId();
 
 	Mesh* gizmoMeshTZ = new Mesh();
 	gizmoMeshTZ->isEditorIntrinsic = true;
 	gizmoMeshTZ->name = "MeshTranslateZ";
 	gizmoMeshTZ->setParent(positionGizmoMesh);
-	gizmoMeshTZ->position = vec3(0, 0, 5);
-	gizmoMeshTZ->scale = vec3(0.3, 0.3, 3.0);
+	gizmoMeshTZ->setRotation(vec3(-PI/2, 0, 0));
 	gizmoMeshTZ->material = GizmoMaterialZ->getId();
-	gizmoMeshTZ->geometry = cubeGeom->getId();
 	Scene::translateInstance[eAxis_Z - 1] = gizmoMeshTZ->getId();
 
 	Mesh* gizmoMeshO = new Mesh();
 	gizmoMeshO->isEditorIntrinsic = true;
 	gizmoMeshO->name = "MeshTransformOrigin";
 	gizmoMeshO->setParent(positionGizmoMesh);
-	gizmoMeshO->position = vec3(0, 0, 0);
-	gizmoMeshO->scale = vec3(0.3, 0.3, 0.3);
+	gizmoMeshO->position = vec3(0, 0, 0);;
 	gizmoMeshO->material = GizmoMaterialO->getId();
-	gizmoMeshO->geometry = cubeGeom->getId();
+	gizmoMeshO->geometry = scaleHandleGeom->getId();
 	Scene::originTransformInstance = gizmoMeshO->getId();
 
 	Material* scaleMats[3] = { GizmoMaterialX, GizmoMaterialY, GizmoMaterialZ };
@@ -142,7 +146,7 @@ int main() {
 			h->name = std::string("MeshScale") + (s ? "Neg" : "Pos") + axisNames[a];
 			h->setParent(positionGizmoMesh);
 			h->material = scaleMats[a]->getId();
-			h->geometry = cubeGeom->getId();
+			h->geometry = scaleHandleGeom->getId();
 			Scene::scaleInstance[a * 2 + s] = h->getId();
 		}
 	}

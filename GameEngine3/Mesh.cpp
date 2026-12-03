@@ -249,11 +249,14 @@ void Geometry::loadFromFile(std::string filepath, std::string meshName, int Impo
 	}
 	int meshID = -1;
 	for (int i = 0; i < scene->mNumMeshes; ++i) {
-		if (meshName == scene->mMeshes[i]->mName.C_Str()) {
+
+
+		if (strcmp(meshName.c_str(), scene->mMeshes[i]->mName.C_Str()) == 0) {
 			meshID = i;
 			break;
 		}
 	}
+
 	if (meshID < 0 || meshID >= scene->mNumMeshes) meshID = 0;
 	loadFromAssimpMesh(scene->mMeshes[meshID]);
 }
