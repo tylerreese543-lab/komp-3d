@@ -8,6 +8,7 @@
 #include "GameInstance.h"
 #include <PUGIXML/pugixml.hpp>
 #include "JSONResource.h"
+#include "SpatialInstance.h"
 class EngineGUI {
 	
 
@@ -68,9 +69,6 @@ public:
 	static float getHalfExtentForSelectedInstance(Instance* si, int axis);
 
 
-	static float gizmoSnapPhysical; //How much do we snap on translate/scaling
-	static float gizmoSnapOrientation; //How much do we snap on rotation
-
 
 	enum GizmoType {
 		GizmoType_Translate = 0,
@@ -85,11 +83,11 @@ public:
 	static int gizmoType;
 	static vec3 mouseRayDirection;
 	static vec3 originalObjectTransform;
+	static Quaternion originalObjectRotation;
 	static vec3 originalObjectAxis;
 
-	static bool gizmoLocalSpace;      // true = rotate around the object's own axes
-	static mat3 gizmoParentRotation;  // P
-	static mat3 gizmoStartWorldRot;   // W0
+	static Quaternion gizmoParentRotation;  // P
+	static Quaternion gizmoStartWorldRot;   // W0
 	static vec3 newTransform;
 	static vec3 gizmoStartScale;
 
@@ -112,7 +110,8 @@ public:
 	static void updateSelectedInstanceHash();
 
 	//Short hand for converting rotation to radians;
-	static void DrawRotationFloat3(vec3* edit);
+	static bool DrawRotationFloat3(vec3* edit);
+	static bool DrawRotationFloat3(Quaternion* edit);
 	static bool DrawEyeDropper(std::string text, Instance* inst, int id, int reason = 0, int toolTip = -1, int specificType = -1);
 
 	static void setAxisMovementMode(bool isMoving);
@@ -132,5 +131,5 @@ public:
 	//false = load, true = save
 	static void EditorSettingsAction(bool save = false);
 
-	static GLuint getMouseStencilGizmoID();
+	static void DrawTransformGroup(Transform* transform, bool allowPosition = true, bool allowRotation = true, bool allowScale = true);
 };
