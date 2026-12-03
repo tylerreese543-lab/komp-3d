@@ -231,8 +231,38 @@ void Geometry::loadFromFile(std::string filepath, int meshID, int ImporterFlags)
 	}
 
 	if (meshID < 0 || meshID >= scene->mNumMeshes) meshID = 0;
-	aiMesh* mesh = scene->mMeshes[meshID];
 
+	loadFromAssimpMesh(scene->mMeshes[meshID]);
+}
+
+void Geometry::loadFromFile(std::string filepath, std::string meshName, int ImporterFlags) {
+	Assimp::Importer importer;
+	filePath = filepath;
+	int smoothNormals = 0;
+	if (autoCreateSmoothedNormals) {
+		smoothNormals = aiProcess_GenSmoothNormals | aiProcess_ForceGenNormals;
+	}
+	const aiScene* scene = importer.ReadFile(resolveFilePath(filepath), ImporterFlags | smoothNormals);
+	if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) {
+		std::cout << "ERROR::ASSIMP::" << importer.GetErrorString() << std::endl;
+		return;
+	}
+	int meshID = -1;
+	for (int i = 0; i < scene->mNumMeshes; ++i) {
+		if (meshName == scene->mMeshes[i]->mName.C_Str()) {
+			meshID = i;
+			break;
+		}
+	}
+	if (meshID < 0 || meshID >= scene->mNumMeshes) meshID = 0;
+	loadFromAssimpMesh(scene->mMeshes[meshID]);
+}
+
+
+void Geometry::loadFromAssimpMesh(aiMesh* mesh) {
+	
+
+	if (!mesh) return;
 	int sizePos = mesh->mNumVertices * 3;
 	int sizeUV = mesh->mNumVertices * 2;
 	int sizeNormal = mesh->mNumVertices * 3;
@@ -295,7 +325,6 @@ void Geometry::loadFromFile(std::string filepath, int meshID, int ImporterFlags)
 	updateBuffers();
 	autoSearchVBO();
 }
-
 int Geometry::saveInstanceToFile(FILE* file) {
 	int offset = 0;
 	offset += Resource::saveInstanceToFile(file);

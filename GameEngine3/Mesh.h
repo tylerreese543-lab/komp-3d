@@ -35,8 +35,10 @@ public:
 	virtual void setVBOFlags(bool hasPositions, bool hasUV, bool hasNormal, bool hasColor, bool hasExtra = false);
 	virtual void autoSearchVBO();
 	//genTangentsToExtra will generate the tangent/bi-tangent and place them in the extra VBO.
-	void loadFromFile(std::string filepath, int meshID = 0, int ImporterFlags = aiProcess_Triangulate | aiProcess_FlipWindingOrder | aiProcess_GenBoundingBoxes);
 
+	void loadFromFile(std::string filepath, std::string meshName = "", int ImporterFlags = aiProcess_Triangulate | aiProcess_FlipWindingOrder | aiProcess_GenBoundingBoxes);
+	void loadFromFile(std::string filepath, int meshID, int ImporterFlags = aiProcess_Triangulate | aiProcess_FlipWindingOrder | aiProcess_GenBoundingBoxes);
+	void loadFromAssimpMesh(aiMesh* mesh);
 	virtual int saveInstanceToFile(FILE* file);
 	virtual int loadInstanceFromFile(void* data, int offset = 0);
 
