@@ -409,7 +409,11 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 				gizmoType = currentSelectionDropdown;
 			}
 
-			ImGui::Checkbox("Rotate In Local Space", &gizmoLocalSpace);
+
+			bool gizmoLocal = editorSettings["gizmo_local_space"];
+			if (ImGui::Checkbox("Rotate In Local Space", &gizmoLocal)) {
+				editorSettings["gizmo_local_space"] = gizmoLocal;
+			}
 		}
 		if (inst->type == Instance::InstanceType_Collision3D) {
 			Collision3D* m = (Collision3D*)inst;
