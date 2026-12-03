@@ -132,4 +132,6 @@ public:
 	static void EditorSettingsAction(bool save = false);
 
 	static void DrawTransformGroup(Transform* transform, bool allowPosition = true, bool allowRotation = true, bool allowScale = true);
+
+	static GLuint getMouseStencilGizmoID();
 };
