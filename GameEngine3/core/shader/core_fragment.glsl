@@ -4,6 +4,9 @@ in vec4 out_color;
 in vec2 out_texCoord;
 in vec3 out_normal;
 in vec3 out_Position;
+
+in vec3 out_LclNormal;
+in vec3 out_LclPosition;
 out vec4 g_Diffuse;
 
 uniform sampler2D t_Diffuse;
@@ -25,22 +28,23 @@ out float g_Roughness;
 uniform bool m_TriplanarMappingEnabled;
 uniform float m_TriplanarMappingScale;
 
+uniform bool m_IsSelectedInstance;
 void main() {
 	
 	vec3 col = m_DiffuseColor.rgb;
 	vec2 uv;
 
 	if (m_TriplanarMappingEnabled) {
-		vec3 n = abs(normalize(out_normal));
+		vec3 n = abs(normalize(out_LclNormal));
 
 
     // Pick the dominant axis of the cube face
 		if (n.x > n.y && n.x > n.z) {
-		    uv = out_Position.zy * m_TriplanarMappingScale; // Left/Right faces
+		    uv = out_LclPosition.zy * m_TriplanarMappingScale; // Left/Right faces
 		} else if (n.y > n.x && n.y > n.z) {
-		    uv = out_Position.xz * m_TriplanarMappingScale; // Top/Bottom faces
+		    uv = out_LclPosition.xz * m_TriplanarMappingScale; // Top/Bottom faces
 		} else {
-			uv = out_Position.xy * m_TriplanarMappingScale; // Front/Back faces
+			uv = out_LclPosition.xy * m_TriplanarMappingScale; // Front/Back faces
 		}
 	} else {
 		uv = out_texCoord;
@@ -48,9 +52,11 @@ void main() {
 
 
     // Scale determines how many world units equal one full texture loop
-
 	if (m_HasDiffuseTexture) {
 		col *= texture(t_Diffuse, uv).rgb;
+	}
+	if (m_IsSelectedInstance) {
+		col += vec3(0.5, 0.5, 0.5);
 	}
 	float AOValue = 1.;
 	if (m_HasAmbientOcclusionTexture) {

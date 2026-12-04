@@ -1448,6 +1448,15 @@ bool EngineGUI::isEditorConsumeKeyInput(int key, int scancode, int action, int m
 				}
 			}
 		}
+
+		if (key == GLFW_KEY_ESCAPE) {
+			if (isEyeDropping()) {
+				endEyeDropper(nullptr);
+				return true;
+			}
+
+			selectInstance(nullptr);
+		}
 	}
 	return false;
 }
@@ -1513,4 +1522,11 @@ GLuint EngineGUI::getMouseStencilGizmoID() {
 	glReadPixels(glMouseX, glMouseY, 1, 1, GL_STENCIL_INDEX, GL_UNSIGNED_BYTE, &hoveredID);
 
 	return hoveredID;
+}
+
+bool EngineGUI::isInstanceSelected(int id) {
+	return selectedInstanceId == id;
+}
+bool EngineGUI::isInstanceSelected(Instance* inst) {
+	return inst && isInstanceSelected(inst->getId());
 }

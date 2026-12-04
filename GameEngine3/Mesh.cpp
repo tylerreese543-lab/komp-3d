@@ -1,6 +1,7 @@
 
 #include "Mesh.h"
 #include "Light.h"
+#include "EngineGUI.h"
 std::set<int> Mesh::render_objects;
 vec3 Mesh::cameraPosition;
 
@@ -206,6 +207,8 @@ void Mesh::render(Camera* camera, bool transparent, int renderLayerTarget) {
 
 	}
 
+	program->setUniform1i("m_IsSelectedInstance", EngineGUI::isInstanceSelected(this) ? 1 : 0);
+	program->setUniform3f("ObjectScale", getWorldScale());
 	program->setUniformSMat(program->shaderUniformNames[eSUniform_ModelTransformMatrix], getWorldTransform(), GL_TRUE, 4);
 	g->render();
 	
@@ -378,6 +381,11 @@ void Mesh::setMeshDrawCallGroups() {
 	for (int i = 0; i < eRenderGroup_MAX; ++i) {
 		meshDrawCallGroups[i].clear();
 		meshDrawCallGroups[i].reserve(render_objects.size());
+	}
+
+	for (int i = 0; i < eRenderTransparentGroup_MAX; ++i) {
+		meshDrawCallGroupsTransparent[i].clear();
+		meshDrawCallGroupsTransparent[i].reserve(render_objects.size());
 	}
 	for (int id : render_objects) {
 		Mesh* m = (Mesh*)getInstanceById(id);

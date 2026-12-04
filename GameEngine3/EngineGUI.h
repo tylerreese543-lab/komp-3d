@@ -134,4 +134,7 @@ public:
 	static void DrawTransformGroup(Transform* transform, bool allowPosition = true, bool allowRotation = true, bool allowScale = true);
 
 	static GLuint getMouseStencilGizmoID();
+
+	static bool isInstanceSelected(Instance* inst);
+	static bool isInstanceSelected(int id);
 };
