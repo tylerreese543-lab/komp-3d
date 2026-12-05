@@ -1580,14 +1580,17 @@ GLuint EngineGUI::getMouseStencilFramebufferID(int fbo) {
 void EngineGUI::pollHoveredInstance() {
 	hoveredInstanceIdWorld = -1;
 	int hoveredId = getMouseStencilFramebufferID();
-	if (hoveredId == 0) {
-		hoveredInstanceIdWorld = -1;
-	}
-	else {
-		hoveredInstanceIdWorld = hoveredId;
+
+	if (axisSelected != eAxis_X && axisSelected != eAxis_Y && axisSelected != eAxis_Z && !isGizmoActive) {
+		if (hoveredId == 0) {
+			hoveredInstanceIdWorld = -1;
+		}
+		else {
+			hoveredInstanceIdWorld = hoveredId;
+		}
 	}
 }
 
-bool EngineGUI::isSelectedInstance(int id) {
+bool EngineGUI::isInstanceSelected(int id) {
 	return selectedInstanceId == id;
 }
