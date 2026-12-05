@@ -2,12 +2,14 @@
 
 #define MAX_LIGHTS 32
 out vec4 g_Diffuse;
-
+out int g_InstanceID;
 uniform sampler2D t_Diffuse;
 uniform sampler2D t_Normal;
 uniform sampler2D t_Position;
 uniform sampler2D t_Roughness;
 uniform sampler2D t_Specular;
+uniform isampler2D t_InstanceID;
+uniform sampler2D t_Auxiliary;
 in vec2 a_UV;
 uniform float u_CurrentTime;
 
@@ -106,5 +108,8 @@ void main() {
         }
         lighting += (diffuse + specular) * attenuation;
 	}
- 	g_Diffuse = vec4(lighting * albedo, 1.);
+
+
+ 	g_Diffuse = vec4((lighting * albedo) + texture(t_Auxiliary, a_UV).xyz, 1.);
+    g_InstanceID = texture(t_InstanceID, a_UV).r;
 }

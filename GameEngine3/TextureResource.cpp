@@ -1,14 +1,23 @@
 #include "TextureResource.h"
 #include "stb_image/stb_image.h"
 #include "Graphics/Graphics.h"
+
+const int ImageResource::textureTypeEnums[] = {
+	-1,
+	eMaterialTexture_Diffuse,
+	eMaterialTexture_AmbientOcclusion,
+	eMaterialTexture_Normal,
+	eMaterialTexture_Specular,
+	eMaterialTexture_Roughness,
+};
+
 const std::string ImageResource::textureTypeNames[] = {
 	"None",
 	"Diffuse",
 	"Ambient Occlusion",
 	"Normal",
 	"Specular",
-	"Position",
-	"Roughness"
+	"Roughness",
 };
 ImageResource::ImageResource(int textureType, std::string filepath) : Resource() {
 	name = "Texture";
@@ -32,8 +41,12 @@ void ImageResource::loadAsFramebufferTarget() {
 	if (textureType == -1) return;
 	Graphics* g = Graphics::getInstance();
 
-	if (!g->getFramebuffer(frameBufferType)->exists()) return;
-	g->getFramebuffer(frameBufferType)->bind();
+	GraphicsBuffer* fb = g->getFramebuffer(frameBufferType);
+	if (!fb->exists()) return;
+
+	GLint prevFbo = 0;
+	glGetIntegerv(GL_FRAMEBUFFER_BINDING, &prevFbo);
+	glBindFramebuffer(GL_FRAMEBUFFER, fb->id);
 
 	width = g->viewportWidth;
 	height = g->viewportHeight;
@@ -51,22 +64,23 @@ void ImageResource::loadAsFramebufferTarget() {
 	glTexImage2D(GL_TEXTURE_2D, 0, typeLoadFile, width, height, 0, Channels, dataType, Data);
 
 	GLenum textureError = glGetError();
-if (textureError != GL_NO_ERROR) {
-    debug_log("Framebuffer texture allocation failed: 0x%X\n W: %d, H: %d, Channels: %d, TLF: %d\n", textureError, width, height, Channels, typeLoadFile);
-}
+	if (textureError != GL_NO_ERROR) {
+		debug_log("Framebuffer texture allocation failed: 0x%X\n W: %d, H: %d, Channels: %d, TLF: %d\n", textureError, width, height, Channels, typeLoadFile);
+	}
 
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GLTextureParameters[0]);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GLTextureParameters[1]);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GLTextureParameters[2]);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GLTextureParameters[3]);
-	
+
 	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + textureType, GL_TEXTURE_2D, GLTextureID, 0);
 	loaded = true;
 
-	if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
-    debug_log("Framebuffer incomplete: 0x%X\n", glCheckFramebufferStatus(GL_FRAMEBUFFER));
+	GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+	if (status != GL_FRAMEBUFFER_COMPLETE) {
+		debug_log("Framebuffer incomplete: 0x%X\n", status);
 	}
-	g->getFramebuffer(frameBufferType)->unbind();
+	glBindFramebuffer(GL_FRAMEBUFFER, prevFbo);
 }
 void ImageResource::loadFromFile(std::string filepath, GLenum fileType) {
 	if (frameBufferType > 0) {
@@ -267,6 +281,11 @@ void ImageResource::getLoadTypesFramebuffer(int* dataType) {
 		typeLoadFile = GL_R16F;
 		Channels = GL_RED;
 		*dataType = GL_UNSIGNED_BYTE;
+		break;
+	case eMaterialTexture_InstanceID:
+		typeLoadFile = GL_R32I;
+		Channels = GL_RED_INTEGER;
+		*dataType = GL_INT;
 		break;
 	default:
 		debug_log("No texture type found");

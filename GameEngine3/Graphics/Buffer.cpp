@@ -120,3 +120,17 @@ void GraphicsBuffer::rebindAs(GLenum t, bool unb) {
 bool GraphicsBuffer::exists() {
 	return id > 0;
 }
+
+int GraphicsBuffer::getTextureAttachment(int textureType) {
+	rebindAs(GL_READ_FRAMEBUFFER);
+	GLint type = 0;
+	glGetFramebufferAttachmentParameteriv(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + textureType, GL_FRAMEBUFFER_ATTACHMENT_OBJECT_TYPE, &type);
+	if (type != GL_TEXTURE) {
+		unbind();
+		return -1;
+	}
+	GLint attachment = 0;
+	glGetFramebufferAttachmentParameteriv(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0 + textureType, GL_FRAMEBUFFER_ATTACHMENT_OBJECT_NAME, &attachment);
+	unbind();
+	return attachment;
+}

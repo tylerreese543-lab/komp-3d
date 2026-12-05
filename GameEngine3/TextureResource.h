@@ -22,7 +22,9 @@ public:
 	//Framebuffers only
 	bool resizeToWindow;
 
-	static const std::string textureTypeNames[eMaterialTexture_MAX + 1];
+	static const int GUI_NUM_TEXTURE_SLOTS = 6;
+	static const std::string textureTypeNames[GUI_NUM_TEXTURE_SLOTS];
+	static const int textureTypeEnums[GUI_NUM_TEXTURE_SLOTS];
 	void loadAsFramebufferTarget();
 	void loadFromFile(std::string filepath, GLenum fileType = -1);
 	void SetGLLoadParams(GLenum WRAP_U, GLenum WRAP_V, GLenum MIN_FILTER, GLenum MAG_FILTER);

@@ -81,10 +81,9 @@ void BufferLayout::applyEX(Buffer* vbos, int numVBO) {
 		stride = getStride(); //If there is one vbo (interleaved) then use full stride
 	}
 	for (BufferLayoutElement element : elements) {
-		if (vbos[element.binding].id != 0) {
-			vbos[element.binding].bind();
-		}
-
+		Buffer& b = vbos[element.binding];
+   if (b.id == 0 || b.size == 0) { ++index; continue; }
+   b.bind();
 		stride = 0; //Tightly pack individual data for fully separated objects
 		if (numVBO == 1) {
 			stride = getStride(); //If there is one vbo (interleaved) then use full stride
@@ -96,7 +95,7 @@ void BufferLayout::applyEX(Buffer* vbos, int numVBO) {
 		offsets[element.binding] += element.count * getSizeOfType(element.type);
 		++index;
 
-		vbos[element.binding].unbind();
+		b.unbind();
 
 	}
 

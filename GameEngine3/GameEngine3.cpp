@@ -250,24 +250,60 @@ int main() {
 	roughness_FBOPort->resizeToWindow = true;
 	roughness_FBOPort->loadAsFramebufferTarget();
 
+	ImageResource* stencil_FBOPort = new ImageResource(eMaterialTexture_InstanceID);
+	stencil_FBOPort->name = "InstanceIDLocation";
+	stencil_FBOPort->isEditorIntrinsic = true;
+	stencil_FBOPort->frameBufferType = eFramebuffer_Lighting;
+	stencil_FBOPort->resizeToWindow = true;
+	stencil_FBOPort->loadAsFramebufferTarget();
+
+	ImageResource* stencil_FBOPortPP = new ImageResource(eMaterialTexture_InstanceID);
+	stencil_FBOPortPP->name = "InstanceIDLocationPP";
+	stencil_FBOPortPP->isEditorIntrinsic = true;
+	stencil_FBOPortPP->frameBufferType = eFramebuffer_PostProcess;
+	stencil_FBOPortPP->resizeToWindow = true;
+	stencil_FBOPortPP->loadAsFramebufferTarget();
+
+	ImageResource* auxiliary_FBOPort = new ImageResource(eMaterialTexture_Auxiliary);
+	auxiliary_FBOPort->name = "AuxiliaryLocation";
+	auxiliary_FBOPort->isEditorIntrinsic = true;
+	auxiliary_FBOPort->frameBufferType = eFramebuffer_Lighting;
+	auxiliary_FBOPort->resizeToWindow = true;
+	auxiliary_FBOPort->loadAsFramebufferTarget();
+
+	ImageResource* auxiliary_FBOPortPP = new ImageResource(eMaterialTexture_Auxiliary);
+	auxiliary_FBOPortPP->name = "AuxiliaryLocationPP";
+	auxiliary_FBOPortPP->isEditorIntrinsic = true;
+	auxiliary_FBOPortPP->frameBufferType = eFramebuffer_PostProcess;
+	auxiliary_FBOPortPP->resizeToWindow = true;
+	auxiliary_FBOPortPP->loadAsFramebufferTarget();
+
 	Material* renderQuadMaterial = new Material();
 	renderQuadMaterial->setTexture(diffuse_FBOPortRender);
 	renderQuadMaterial->setTexture(normal_FBOPort);
 	renderQuadMaterial->setTexture(position_FBOPort);
 	renderQuadMaterial->setTexture(roughness_FBOPort);
 	renderQuadMaterial->setTexture(specular_FBOPort);
+	renderQuadMaterial->setTexture(stencil_FBOPort);
+	renderQuadMaterial->setTexture(auxiliary_FBOPort);
 	renderQuadMaterial->isEditorIntrinsic = true;
 	renderQuadMaterial->textureUseFlags[eMaterialTexture_Diffuse] = true;
 	renderQuadMaterial->textureUseFlags[eMaterialTexture_Position] = true;
 	renderQuadMaterial->textureUseFlags[eMaterialTexture_Normal] = true;
 	renderQuadMaterial->textureUseFlags[eMaterialTexture_Roughness] = true;
 	renderQuadMaterial->textureUseFlags[eMaterialTexture_Specular] = true;
+	renderQuadMaterial->textureUseFlags[eMaterialTexture_InstanceID] = true;
+	renderQuadMaterial->textureUseFlags[eMaterialTexture_Auxiliary] = true;
 	renderQuadMaterial->frameBufferType = eFramebuffer_Lighting;
 
 	Material* ppQuadMaterial = new Material();
 	ppQuadMaterial->setTexture(diffuse_FBOPortPP);
+	ppQuadMaterial->setTexture(stencil_FBOPortPP);
+	ppQuadMaterial->setTexture(auxiliary_FBOPortPP); 
 	ppQuadMaterial->isEditorIntrinsic = true;
 	ppQuadMaterial->textureUseFlags[eMaterialTexture_Diffuse] = true;
+	ppQuadMaterial->textureUseFlags[eMaterialTexture_InstanceID] = true;
+	ppQuadMaterial->textureUseFlags[eMaterialTexture_Auxiliary] = true;
 	ppQuadMaterial->frameBufferType = eFramebuffer_PostProcess;
 
 	renderQuad->geometry = shaderQuadGeom->getId();
@@ -372,11 +408,7 @@ int main() {
 		Mesh::setMeshDrawCallGroups();
 		Scene::getCurrentScene()->getCamera()->updateMatrices();
 		glBindVertexArray(0);
-		graphics->getFramebuffer(eFramebuffer_Lighting)->bind();
-		glEnable(GL_STENCIL_TEST);
-		glStencilFunc(GL_ALWAYS, 1, 0xFF);
-		glStencilMask(0xFF);
-		glStencilOp(GL_KEEP, GL_KEEP, GL_REPLACE);
+		graphics->getFramebuffer(eFramebuffer_Lighting)->rebindAs(GL_FRAMEBUFFER);
 		Scene::getCurrentScene()->RenderScene(0);
 		graphics->getFramebuffer(eFramebuffer_Lighting)->unbind();
 		graphics->getFramebuffer(eFramebuffer_Lighting)->rebindAs(GL_READ_FRAMEBUFFER, false);
@@ -402,11 +434,14 @@ int main() {
 		renderQuad->render(Scene::getCurrentCamera(), false, eRenderLayer_UI);
 		Scene::getCurrentScene()->RenderScene(2);
 
+
 		if (Scene::isStudio) {
 			EngineGUI::calculateMouseRayDirection();
+			EngineGUI::pollHoveredInstance();
 			EngineGUI::DrawGizmo();
 			EngineGUI::updateGizmoObject();
 		}
+
 		ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 		graphics->windowUpdate();
 	}

@@ -9,6 +9,7 @@ const std::string Material::containsMaterialTexture[] = {
 	"m_HasSpecularTexture",
 	"m_HasPositionTexture",
 	"m_HasRoughnessTexture"
+	"m_HasInstanceIDTexture"
 };
 Material::Material() : Instance() {
 
@@ -23,6 +24,7 @@ Material::Material() : Instance() {
 	textures[eMaterialTexture_Specular] = -1;
 	textures[eMaterialTexture_Position] = -1;
 	textures[eMaterialTexture_Roughness] = -1;
+	textures[eMaterialTexture_InstanceID] = -1;
 	shader = -1;
 	frameBufferType = eFramebuffer_None;
 	type = InstanceType_Material;
@@ -39,6 +41,8 @@ void Material::SetTextureUseFlags(bool useDiffuse, bool useAmbientOcclusion, boo
 	textureUseFlags[eMaterialTexture_Specular] = useSpecular;
 	textureUseFlags[eMaterialTexture_Position] = false;
 	textureUseFlags[eMaterialTexture_Roughness] = false;
+	textureUseFlags[eMaterialTexture_InstanceID] = false;
+	textureUseFlags[eMaterialTexture_Auxiliary] = false;
 }
 
 bool Material::isTransparentMaterial() {
@@ -116,8 +120,8 @@ void Material::applyMaterialFramebuffer() {
 	
 	ShaderProgram* program = isShader(getInstanceById(shader));
 	if (!program) return;
-	
-	Graphics::getInstance()->getFramebuffer(frameBufferType)->bind();
+	GraphicsBuffer* fb = Graphics::getInstance()->getFramebuffer(frameBufferType);
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fb->id);
 	program->useProgram();
 	GLenum frameBufferAttachments[eMaterialTexture_MAX];
 	for (int i = 0; i < eMaterialTexture_MAX; ++i) {
@@ -129,8 +133,10 @@ void Material::applyMaterialFramebuffer() {
 			continue;
 			};
 			int boundSuccessfully = program->bindTexture(program->shaderTextureNames[i], img, i);
+			//frameBufferAttachments[i] = (GL_COLOR_ATTACHMENT0 + img->textureType);
 			if (boundSuccessfully == 0) {
 				frameBufferAttachments[i] = (GL_COLOR_ATTACHMENT0 + img->textureType);
+				//printf("Successfully bound texture %s to framebuffer attachment %d\n", img->name.c_str(), frameBufferAttachments[i] - GL_COLOR_ATTACHMENT0);
 			}
 			else {
 				frameBufferAttachments[i] = GL_NONE;
@@ -141,11 +147,8 @@ void Material::applyMaterialFramebuffer() {
 			frameBufferAttachments[i] = GL_NONE;
 		}
 	}
-
 	glDrawBuffers(eMaterialTexture_MAX, frameBufferAttachments);
-	Graphics::getInstance()->getFramebuffer(frameBufferType)->unbind();
-	//program->setUniform3f(program->shaderUniformNames[eSUniform_Material_DiffuseColor], diffuseColor.X, diffuseColor.Y, diffuseColor.Z);
-	//program->setUniform1f(program->shaderUniformNames[eSUniform_Material_Specularity], specularity);
+	glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 }
 ImageResource* Material::isImage(Instance* image) {
 	if (!image) return nullptr;

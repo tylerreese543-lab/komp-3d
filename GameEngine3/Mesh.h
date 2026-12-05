@@ -21,7 +21,9 @@ public:
 	bool vboFlags[eVBO_MAX];
 	bool isGeometryInterleaved; 
 	bool autoCreateSmoothedNormals;
+	
 
+	bool vaoDirty;
 	vec3 boundingBoxMin;
 	vec3 boundingBoxMax;
 	Buffer ebo;

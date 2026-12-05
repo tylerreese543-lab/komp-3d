@@ -79,6 +79,9 @@ public:
 		GizmoType_MAX
 	};
 
+
+	//What mesh the instance is currently hovering over (for gizmo)
+	static int hoveredInstanceIdWorld;
 	static const std::string gizmoTypeNames[GizmoType_MAX];
 	static int axisSelected;
 	static bool isGizmoActive;
@@ -133,4 +136,9 @@ public:
 	static void EditorSettingsAction(bool save = false);
 
 	static GLuint getMouseStencilGizmoID();
+	static GLuint getMouseStencilFramebufferID(int fbo = 0);
+
+	static void pollHoveredInstance();
+
+	static bool isSelectedInstance(int id);
 };
