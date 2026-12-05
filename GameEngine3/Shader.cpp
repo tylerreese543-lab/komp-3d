@@ -306,6 +306,8 @@ ShaderProgram::ShaderProgram() : Resource() {
 	setDefaultMaterialTexture(eMaterialTexture_Specular,			"t_Specular");
 	setDefaultMaterialTexture(eMaterialTexture_Position,			"t_Position");
 	setDefaultMaterialTexture(eMaterialTexture_Roughness,			"t_Roughness");
+	setDefaultMaterialTexture(eMaterialTexture_InstanceID,			"t_InstanceID");
+	setDefaultMaterialTexture(eMaterialTexture_Auxiliary,			"t_Auxiliary");
 
 	setDefaultOutputPort(eMaterialTexture_Diffuse,					"g_Diffuse");
 	setDefaultOutputPort(eMaterialTexture_AmbientOcclusion,			"g_AmbientOcclusion");
@@ -313,6 +315,8 @@ ShaderProgram::ShaderProgram() : Resource() {
 	setDefaultOutputPort(eMaterialTexture_Specular,					"g_Specular");
 	setDefaultOutputPort(eMaterialTexture_Position,					"g_Position");
 	setDefaultOutputPort(eMaterialTexture_Roughness,				"g_Roughness");
+	setDefaultOutputPort(eMaterialTexture_InstanceID,				"g_InstanceID");
+	setDefaultOutputPort(eMaterialTexture_Auxiliary,				"g_Auxiliary");
 }
 
 ShaderProgram::ShaderProgram(std::string vs, std::string fs) : ShaderProgram() {
@@ -422,6 +426,7 @@ int ShaderProgram::createProgramStandalone() {
 	glAttachShader(id, shaderFragmentId);
 
 	for (int i = 0; i < eMaterialTexture_MAX; ++i) {
+		printf("Binding output port %d to '%s'\n", i, shaderOutputNames[i].c_str());
 		glBindFragDataLocation(id, i, shaderOutputNames[i].c_str());
 	}
 	linkProgram();

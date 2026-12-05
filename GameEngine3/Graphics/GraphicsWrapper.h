@@ -51,6 +51,8 @@ enum {
 	eMaterialTexture_Specular,
 	eMaterialTexture_Roughness,
 	eMaterialTexture_Position,
+	eMaterialTexture_InstanceID,
+	eMaterialTexture_Auxiliary,
 	eMaterialTexture_MAX
 };
 enum {

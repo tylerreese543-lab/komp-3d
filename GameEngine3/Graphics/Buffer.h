@@ -37,4 +37,6 @@ public:
 	virtual void unbind();
 	virtual bool isFramebufferComplete();
 	virtual void rebindAs(GLenum type, bool unbind = true);
+
+	int getTextureAttachment(int textureType);
 };

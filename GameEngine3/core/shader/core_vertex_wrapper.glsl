@@ -12,6 +12,9 @@ out vec2 out_texCoord;
 out vec3 out_normal;
 out vec3 out_Position;
 
+uniform bool m_TriplanarMappingEnabled;
+uniform float m_TriplanarMappingScale;
+
 struct VertexData {
 	vec4 color;
 	vec4 position;

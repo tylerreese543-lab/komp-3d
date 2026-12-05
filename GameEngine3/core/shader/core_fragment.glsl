@@ -24,11 +24,15 @@ out vec3 g_Normal;
 out vec3 g_Position;
 out float g_Specular;
 out float g_Roughness;
-
+out vec4 g_Auxiliary;
+out int g_InstanceID;
 uniform bool m_TriplanarMappingEnabled;
 uniform float m_TriplanarMappingScale;
 
-uniform bool m_IsSelectedInstance;
+uniform int int_InstanceID;
+
+uniform bool IsHovered;
+uniform bool IsSelected;
 void main() {
 	
 	vec3 col = m_DiffuseColor.rgb;
@@ -55,9 +59,6 @@ void main() {
 	if (m_HasDiffuseTexture) {
 		col *= texture(t_Diffuse, uv).rgb;
 	}
-	if (m_IsSelectedInstance) {
-		col += vec3(0.5, 0.5, 0.5);
-	}
 	float AOValue = 1.;
 	if (m_HasAmbientOcclusionTexture) {
 		AOValue = texture(t_AmbientOcclusion, uv).r;
@@ -77,4 +78,11 @@ void main() {
 	g_Diffuse = vec4(col * AOValue, m_DiffuseColor.a);
 	g_Normal = out_normal;
 	g_Position = out_Position;
+	g_InstanceID = int_InstanceID;
+
+	if (IsSelected) {
+		g_Auxiliary = vec4(0.5, 0.5, 0.5, 1.);
+	} else if (IsHovered) {
+		g_Auxiliary = vec4(0.25, 0.25, 0.25, 1.);
+	}
 }

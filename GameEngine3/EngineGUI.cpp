@@ -28,7 +28,7 @@ const std::string EngineGUI::gizmoTypeNames[] = {
 	"Scale"
 };
 
-
+int EngineGUI::hoveredInstanceIdWorld = -1;
 int EngineGUI::eyeDropperId = -1;
 int EngineGUI::eyeDropperSpecificType = -1;
 int EngineGUI::eyeDropperToUpdateId = -1;
@@ -471,16 +471,18 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 		if (inst->type == Instance::InstanceType_Material) {
 			Material* m = (Material*)inst;
 
-			for (int i = 0; i < eMaterialTexture_MAX; i++) {
+			for (int i = 0; i < ImageResource::GUI_NUM_TEXTURE_SLOTS - 1; i++) {
 				if (hasEyeDropCompleted(inst->getId(), i + 1)) {
 					debug_log("Eye dropper completed for target %d\n", i);
+
+					int e = ImageResource::textureTypeEnums[i + 1];
 					if (isEyeDropperValidAndOfType(Instance::InstanceType_ImageResource)) {
-						m->setTextureById(eyeDropperId, i);
-						m->textureUseFlags[i] = true;
+						m->setTextureById(eyeDropperId, e);
+						m->textureUseFlags[e] = true;
 					}
 					else {
-						m->setTextureById(-1, i);
-						m->textureUseFlags[i] = false;
+						m->setTextureById(-1, e);
+						m->textureUseFlags[e] = false;
 					}
 					endEyeDropper(nullptr);
 				}
@@ -503,12 +505,11 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 			renderTooltipForItem(IDS_IATTR_POSITION);
 			ImGui::Text("Texture Targets");
 
-			for (int i = 0; i < eMaterialTexture_MAX; i++) {
+			for (int i = 0; i < ImageResource::GUI_NUM_TEXTURE_SLOTS - 1; i++) {
 				ImGui::Checkbox((std::string("Use ") + ImageResource::textureTypeNames[i + 1]).c_str(), &m->textureUseFlags[i]);
 				renderTooltipForItem(IDS_IATTR_GEOMETRY);
 			}
-			for (int i = 0; i < eMaterialTexture_MAX; i++) {
-
+			for (int i = 0; i < ImageResource::GUI_NUM_TEXTURE_SLOTS - 1; i++) {
 				if (DrawEyeDropper(ImageResource::textureTypeNames[i + 1] + " Map", inst, m->getTextureInstanceId(i), i + 1)) {
 					fullyCancelEyeDropper = true;
 				}
@@ -1420,7 +1421,7 @@ bool EngineGUI::isEditorConsumeKeyInput(int key, int scancode, int action, int m
 			return true;
 		}
 
-		if (key == GLFW_KEY_I && (mods & GLFW_MOD_CONTROL)) {
+	if (key == GLFW_KEY_I && (mods & GLFW_MOD_CONTROL)) {
 
 			OpenAddInstanceModal(selectedInstanceId);
 			return true;
@@ -1524,9 +1525,69 @@ GLuint EngineGUI::getMouseStencilGizmoID() {
 	return hoveredID;
 }
 
-bool EngineGUI::isInstanceSelected(int id) {
-	return selectedInstanceId == id;
-}
+
 bool EngineGUI::isInstanceSelected(Instance* inst) {
 	return inst && isInstanceSelected(inst->getId());
+}
+
+GLuint EngineGUI::getMouseStencilFramebufferID(int fbo) {
+	if (fbo == -1) { return 0; }
+
+	Graphics* g = Graphics::getInstance();
+	if (fbo == 0) {
+		if (!g->framebuffer_pp.exists()) { return 0; }
+		fbo = (int)g->framebuffer_pp.id;
+	}
+
+	const MouseData& md = g->mouse_data;
+
+	// The ID buffer matches the viewport size, so map the mouse into viewport pixels.
+	int w = g->viewportWidth, h = g->viewportHeight;
+	if (w <= 0 || h <= 0) { return 0; }
+
+	int px = (int)((md.screenNormalized.X + 1) * 0.5 * w);
+	int py = h - 1 - (int)((md.screenNormalized.Y + 1) * 0.5 * h); // GL origin is bottom-left
+	px = std::max(0, std::min(px, w - 1));
+	py = std::max(0, std::min(py, h - 1));
+
+	// Save state so nothing leaks into other passes.
+	GLint prevReadFbo = 0, prevReadBuffer = 0, prevAlign = 0;
+	glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &prevReadFbo);
+	glGetIntegerv(GL_READ_BUFFER, &prevReadBuffer);
+	glGetIntegerv(GL_PACK_ALIGNMENT, &prevAlign);
+
+	glBindFramebuffer(GL_READ_FRAMEBUFFER, (GLuint)fbo);
+	glReadBuffer(GL_COLOR_ATTACHMENT0 + eMaterialTexture_InstanceID);
+	glPixelStorei(GL_PACK_ALIGNMENT, 1);
+
+	while (glGetError() != GL_NO_ERROR) {} // flush stale errors
+	GLint hoveredID = 0;
+	glReadPixels(px, py, 1, 1, GL_RED_INTEGER, GL_INT, &hoveredID);
+	GLenum err = glGetError();
+	if (err != GL_NO_ERROR) {
+		// GL_INVALID_OPERATION here usually means the attachment isn't a GL_R32I-style integer format.
+		printf("getMouseStencilFramebufferID: glReadPixels error 0x%X\n", err);
+		hoveredID = 0;
+	}
+
+	glReadBuffer(prevReadBuffer);
+	glPixelStorei(GL_PACK_ALIGNMENT, prevAlign);
+	glBindFramebuffer(GL_READ_FRAMEBUFFER, (GLuint)prevReadFbo);
+
+	return hoveredID > 0 ? (GLuint)hoveredID : 0;
+}
+
+void EngineGUI::pollHoveredInstance() {
+	hoveredInstanceIdWorld = -1;
+	int hoveredId = getMouseStencilFramebufferID();
+	if (hoveredId == 0) {
+		hoveredInstanceIdWorld = -1;
+	}
+	else {
+		hoveredInstanceIdWorld = hoveredId;
+	}
+}
+
+bool EngineGUI::isSelectedInstance(int id) {
+	return selectedInstanceId == id;
 }

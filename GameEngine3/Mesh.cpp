@@ -23,6 +23,8 @@ Geometry::Geometry() : Resource() {
 	type = InstanceType_Geometry;
 	isGeometryInterleaved = false;
 	autoCreateSmoothedNormals = false;
+
+	vaoDirty = true;
 	clearBuffers();
 	setVBOFlags(false, false, false, false, false);
 }
@@ -54,6 +56,9 @@ Instance* Geometry::clone_this() {
 		g->ebo.data = malloc(ebo.size);
 		memcpy(g->ebo.data, ebo.data, ebo.size);
 	}
+
+	
+	g->vaoDirty = true;
 	return g;
 }
 int Geometry::generateVAO(BufferLayout* layout) {
@@ -64,13 +69,15 @@ int Geometry::generateVAO(BufferLayout* layout) {
 			vbos[i].generate();
 		}
 	}
-
+	vaoDirty = false;
 	if (ebo.data == nullptr) {
 		return GenVAO(&vao, vbos, nullptr, layout, eVBO_MAX);
 	}
 	else {
 		return GenVAO(&vao, vbos, &ebo, layout, eVBO_MAX);
 	}
+
+
 }
 
 void Geometry::render() {
@@ -111,6 +118,8 @@ void Geometry::clearBuffers() {
 	ebo.usage = GL_STATIC_DRAW;
 	ebo.data = nullptr;
 	ebo.size = 0;
+	
+	vaoDirty = true;
 }
 void ProceduralGeometry::clearBuffers() {
 	for (int i = 0; i < eVBO_MAX; ++i) {
@@ -126,6 +135,8 @@ void ProceduralGeometry::clearBuffers() {
 	ebo.usage = bufferUpdateMode;
 	ebo.data = nullptr;
 	ebo.size = 0;
+
+	vaoDirty = true;
 }
 Mesh::Mesh() : SpatialInstance() {
 	
@@ -188,8 +199,8 @@ void Mesh::render(Camera* camera, bool transparent, int renderLayerTarget) {
 	
 	Geometry* g = (Geometry*)getInstanceById(geometry);
 
-	if (!isInstanceOf(g->type, InstanceType_Geometry)) return;
-	if (g->vao == 0 || VAODirty) {
+		if (!isInstanceOf(g->type, InstanceType_Geometry)) return;
+	if (g->vao == 0 || VAODirty || g->vaoDirty) {
 		g->generateVAO(&program->layout);
 		VAODirty = false;
 	}
@@ -201,13 +212,18 @@ void Mesh::render(Camera* camera, bool transparent, int renderLayerTarget) {
 		glDisable(GL_DEPTH_TEST);
 
 		if (camera) program->setCameraUniforms(camera);
+		program->setUniform1i("IsPostProcessShader", 1);
 	}
 	else {
 		setupRenderSettings(transparent, cull);
-
+		program->setUniform1i("IsPostProcessShader", 0);
 	}
+	program->setUniform1i("int_InstanceID", getId());
+	bool isHovered = EngineGUI::hoveredInstanceIdWorld == getId();
+	program->setUniform1i("IsHovered", isHovered ? 1 : 0);
+	bool isSelected = EngineGUI::isInstanceSelected(getId());
+	program->setUniform1i("IsSelected", isSelected ? 1 : 0);
 
-	program->setUniform1i("m_IsSelectedInstance", EngineGUI::isInstanceSelected(this) ? 1 : 0);
 	program->setUniform3f("ObjectScale", getWorldScale());
 	program->setUniformSMat(program->shaderUniformNames[eSUniform_ModelTransformMatrix], getWorldTransform(), GL_TRUE, 4);
 	g->render();
@@ -328,6 +344,8 @@ void Geometry::loadFromAssimpMesh(aiMesh* mesh) {
 	TODO: Actually expand these dynamically to fit any extra UV / Color data in the mesh file.
 	Gives more creative freedom to developers in shaders
 	*/
+
+	vaoDirty = true;
 	updateBuffers();
 	autoSearchVBO();
 }
@@ -741,6 +759,10 @@ void ProceduralGeometry::setNumExtraFloats(int num) {
 }
 void Geometry::updateBuffers() {
 	for (int i = 0; i < eVBO_MAX; ++i) {
+		if (vbos[i].id == 0) {
+			vbos[i].generate();
+			continue;
+		}
 		vbos[i].update();
 	}
 	ebo.update();
@@ -776,9 +798,8 @@ Instance* ProceduralGeometry::clone_this() {
 }
 
 int ProceduralGeometry::generateVAO(BufferLayout* bufferLayout) {
-	printf("Generating VAO for ProceduralGeometry '%s' with %zu vertices and %zu indices.\n", name.c_str(), vertices.size(), indices.size());
+	//printf("Generating VAO for ProceduralGeometry '%s' with %zu vertices and %zu indices.\n", name.c_str(), vertices.size(), indices.size());
 	generateBuffers();
-
 	return Geometry::generateVAO(bufferLayout);
 }
 

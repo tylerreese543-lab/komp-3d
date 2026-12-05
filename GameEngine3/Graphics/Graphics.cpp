@@ -212,6 +212,9 @@ void MouseData::SetButtonCallback(int button, int action, int mods) {
 			}
 			
 			EngineGUI::setAxisMovementMode(true);
+			if (EngineGUI::hoveredInstanceIdWorld != -1) {
+				EngineGUI::selectInstance(Instance::getInstanceById(EngineGUI::hoveredInstanceIdWorld));
+			}
 		} else if(button == GLFW_MOUSE_BUTTON_MIDDLE) {
 			for (sol::protected_function& f : on_right_click.connections) {
 				f(mods);
