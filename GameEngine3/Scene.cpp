@@ -11,7 +11,7 @@
 #define LOAD_SOUND_TAG 30
 #define END_SEQUENCE_TAG 40
 #define LOAD_LIGHTDATA_TAG 50
-
+#define LOAD_HEADER_TAG 60
 
 int Scene::translateInstance[] = {
 	-1, -1, -1
@@ -171,12 +171,12 @@ int Scene::loadInstanceFromFile(void* data, int off) {
 
 void Scene::WriteGameFileHeader(FILE* file) {
 	// Magic
-	fwrite("GE3X", sizeof(char), 4, file);
 
 	// Version string (write terminating NUL so loader can read safely)
+
 	char versionString[128];
 	sprintf_s(versionString, sizeof(versionString), "%d.%d.%d", GAME_VERSION_MAJOR, GAME_VERSION_MINOR, GAME_VERSION_PATCH);
-	fwrite(versionString, sizeof(char), strlen(versionString) + 1, file); // include '\0'
+	//fwrite(versionString, sizeof(char), strlen(versionString) + 1, file); // include '\0'
 
 	// Number of instances (use int consistently)
 	int numInstances = 0;
@@ -186,7 +186,6 @@ void Scene::WriteGameFileHeader(FILE* file) {
 			numInstances++;
 		}
 	}
-	fwrite(&numInstances, sizeof(int), 1, file);
 
 	// Current scene id (guard against null)
 	int currentSceneId = -1;
@@ -194,35 +193,86 @@ void Scene::WriteGameFileHeader(FILE* file) {
 	if (cur) {
 		currentSceneId = cur->getId();
 	}
-	fwrite(&currentSceneId, sizeof(int), 1, file);
 
 	// Total bytes of saved instances (include BOTH tag + numBytes for each saved instance)
-	int total = 0;
-	for (auto pair : Instance::world) {
-		if (!pair.second) continue;
-		if (!pair.second->omitFromSave()) {
-			// each saved instance on disk = tag(int) + numBytes(int) + payload (getNumSaveBytes)
-			total += pair.second->getNumSaveBytes() + (int)(3 * sizeof(int));
-		}
-	}
-	for (auto pair : TextGeometry::fontCharacterMaps) {
-		if (pair.second.loaded) {
-			total += pair.second.getNumSaveBytes() + (2 * sizeof(int));
-		}
-	}
-	for (auto pair : Audio::cachedAudioTracks) {
-		if (pair.second.loaded) {
-			total += pair.second.getNumSaveBytes() + (2 * sizeof(int));
-		}
-	}
-	total += Light::getGlobalLightDataSize() + (2 * sizeof(int));
-	total += 2 * sizeof(int); //End Sequence Tag
-	fwrite(&total, sizeof(int), 1, file);
+
+	writeTagAndSizeToFile(LOAD_HEADER_TAG, (sizeof(int) * 2) + (strlen(versionString) + 1) * sizeof(char), file); // Write the total size of all instances to the file
+	fwrite(&numInstances, sizeof(int), 1, file);
+	fwrite(&currentSceneId, sizeof(int), 1, file);
+	fwrite(versionString, sizeof(char), strlen(versionString) + 1, file);
+	printf("Game file header written: num instances = %d, current scene ID = %d, version = %s\n", numInstances, currentSceneId, versionString);
 };
+
+bool saveCompressedFile(FILE* tempSrc, const char* finalSavePath, int uncompressedSize, int level) {
+    if (!tempSrc) return false;
+
+    // 1. Open the final destination file in binary write mode
+	FILE* dst;
+	fopen_s(&dst, finalSavePath, "wb");
+    if (!dst) {
+        fclose(tempSrc);
+        return false;
+    }
+
+
+
+    // 2. Rewind the source FILE* back to byte 0 so we read everything written to it
+    rewind(tempSrc);
+
+	fwrite("GE3X", sizeof(char), 4, dst); // Write magic header)
+	fwrite(&uncompressedSize, sizeof(int), 1, dst);
+    z_stream strm{};
+    if (deflateInit(&strm, level) != Z_OK) {
+        fclose(tempSrc);
+        fclose(dst);
+        return false;
+    }
+
+    const size_t CHUNK = 16384; // 16 KB buffer (fast for game saves/assets)
+    unsigned char* in = new unsigned char[CHUNK];
+    unsigned char* out = new unsigned char[CHUNK];
+
+    int flush;
+    bool success = true;
+
+    do {
+        strm.avail_in = static_cast<uInt>(fread(in, 1, CHUNK, tempSrc));
+        if (ferror(tempSrc)) {
+            success = false;
+            break;
+        }
+        flush = feof(tempSrc) ? Z_FINISH : Z_NO_FLUSH;
+        strm.next_in = in;
+
+        do {
+            strm.avail_out = CHUNK;
+            strm.next_out = out;
+            deflate(&strm, flush);
+
+            size_t have = CHUNK - strm.avail_out;
+            if (fwrite(out, 1, have, dst) != have || ferror(dst)) {
+                success = false;
+                break;
+            }
+        } while (strm.avail_out == 0);
+
+        if (!success) break;
+
+    } while (flush != Z_FINISH);
+
+    // 3. Clean up zlib and close both files (tmpfile auto-deletes on fclose)
+    deflateEnd(&strm);
+    fclose(tempSrc);
+    fclose(dst);
+
+	delete[] in;
+	delete[] out;
+    return success;
+}
 
 int Scene::saveSceneToFile(const char* filename) {
 	FILE* f_main;
-	fopen_s(&f_main, filename, "wb");
+	tmpfile_s(&f_main);
 
 	if (!f_main) {
 		printf("Error saving to file: could not open\n");
@@ -230,6 +280,7 @@ int Scene::saveSceneToFile(const char* filename) {
 	}
 
 	WriteGameFileHeader(f_main);
+
 
 	for (auto pair : Instance::world) {
 		if (!pair.second) continue;
@@ -255,7 +306,9 @@ int Scene::saveSceneToFile(const char* filename) {
 	Light::serializeGlobalLightData(f_main);
 	writeTagAndSizeToFile(END_SEQUENCE_TAG, 0, f_main);
 
-	fclose(f_main);
+	int uncompressedSize = ftell(f_main);
+
+	saveCompressedFile(f_main, filename, uncompressedSize, Z_BEST_COMPRESSION);
 }
 
 
@@ -271,34 +324,39 @@ int Scene::loadSceneFromFile(const char* filename) {
 	FILE* f_main;
 	fopen_s(&f_main, Resource::resolveFilePath(filename).c_str(), "rb");
 
+	fseek(f_main, 0, SEEK_END);
+    long totalFileSize = ftell(f_main);
+    rewind(f_main);
+
 	if (!f_main) {
 		printf("Error loading from file: could not open\n");
 		return 1;
 	}
 	int numInstances = 0;
-	if (!LoadGameFileHeader(f_main, &numInstances)) {
+
+	int totalBytesToRead = LoadGameFileHeader(f_main, &numInstances);
+	if (totalBytesToRead < 0) {
 		printf("Error loading from file: invalid header\n");
 		return 1;
 	}
+	int compressedSize = totalFileSize - 8; // 4 bytes for "GE3X" + 4 bytes for uncompressed size
+	unsigned char* buffer = new unsigned char[totalBytesToRead];
+	unsigned char* compressedBuffer = new unsigned char[compressedSize];
 
-	int totalBytesToRead = 0;
+	fread(compressedBuffer, sizeof(unsigned char), compressedSize, f_main);
 
-	fread(&totalBytesToRead, sizeof(int), 1, f_main);
-
-	char* buffer = new char[totalBytesToRead];
-
-	fread(buffer, sizeof(char), totalBytesToRead, f_main);
-
+	uncompress(buffer, (uLongf*)&totalBytesToRead, compressedBuffer, compressedSize);
 	int o = 0;
-
 	std::set<int> loadedInstanceIds; // To track loaded instance IDs
 
+	printf("Total bytes to read: %d\n", totalBytesToRead);
 	while(o < totalBytesToRead) {
 		int tag = *(int*)offset(buffer, o);
 		o += sizeof(int);
 		int numBytes = *(int*)offset(buffer, o);
 		o += sizeof(int);
 		printf("Tag ID %d (hex: 0x%X), size = %d\n",tag, tag, numBytes);
+		
 		if (tag == LOAD_INSTANCE_TAG) {
 			int type = *(int*)offset(buffer, o);
 			o += sizeof(int);
@@ -324,6 +382,18 @@ int Scene::loadSceneFromFile(const char* filename) {
 		}
 		else if (tag == END_SEQUENCE_TAG) {
 			break;
+		}
+		else if (tag == LOAD_HEADER_TAG) {
+			// Skip the header data
+			int o2 = o;
+			numInstances = *(int*)offset(buffer, o2); // Skip totalBytes and read numInstances
+			o2 += sizeof(int);
+			currentScene = *(int*)offset(buffer, o2); // Skip totalBytes and numInstances 
+			o2 += sizeof(int);
+			std::string versionString((char*)offset(buffer, o2));
+		}
+		else {
+			printf("Unknown tag %d encountered while loading scene. Skipping %d bytes.\n", tag, numBytes);
 		}
 
 		o += numBytes;
@@ -358,30 +428,20 @@ int Scene::loadSceneFromFile(const char* filename) {
 	return 0;
 }
 
-bool Scene::LoadGameFileHeader(FILE* f, int* numInstances) {
+int Scene::LoadGameFileHeader(FILE* f, int* numInstances) {
 	int o = 0;
+
 	char header[4];
 	fread(header, sizeof(char), 4, f);
 	if (strncmp(header, "GE3X", 4) != 0) {
 		printf("Error loading from file: invalid header\n");
-		return false;
+		return -1;
 	}
+	int numBytes = 0;
+	fread(&numBytes, sizeof(int), 1, f);
 	o += 4;
-	char versionString[128];
-	for (int i = 0; i < 128; i++) {
-		fread(&versionString[i], sizeof(char), 1, f);
-		if (versionString[i] == '\0') {
-			break;
-		}
-	}
-	o += strlen(versionString) + 1;
 
-	fread(numInstances, sizeof(int), 1, f);
-
-	fread(&currentScene, sizeof(int), 1, f);
-
-	printf("Loading scene from file: %d instances, current scene ID: %d\n", *numInstances, currentScene);
-	return true;
+	return numBytes;
 }
 
 int Scene::getNumSaveBytes() {

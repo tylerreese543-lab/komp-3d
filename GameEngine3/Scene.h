@@ -2,12 +2,16 @@
 #include "GameInstance.h"
 #include "Camera.h"
 #include "Mesh.h"
+
+#include <ZLIB_1_3_2/zlib.h>
+#include <ZLIB_1_3_2/zconf.h>
+
 class Scene : public Instance
 {
 	static int currentScene;
 
 	static void WriteGameFileHeader(FILE* file);
-	static bool LoadGameFileHeader(FILE* file, int* numInstances);
+	static int LoadGameFileHeader(FILE* file, int* numInstances);
 
 public:
 
@@ -61,3 +65,5 @@ public:
 	virtual int loadInstanceFromFile(void* data, int off = 0);
 	virtual void finalizeLoad(inst_conv_map* conversionMap);
 };
+
+bool saveCompressedFile(FILE* tempSrc, const char* finalSavePath, int uncompressedSize, int level = Z_DEFAULT_COMPRESSION);
