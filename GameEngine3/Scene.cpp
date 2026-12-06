@@ -7,12 +7,13 @@
 #include "Value.h"
 #include "Light.h"
 #define LOAD_INSTANCE_TAG 10
+
 #define LOAD_FONT_TAG 20
 #define LOAD_SOUND_TAG 30
 #define END_SEQUENCE_TAG 40
 #define LOAD_LIGHTDATA_TAG 50
 #define LOAD_HEADER_TAG 60
-
+#define LOAD_ASSETPATH_TAG 70
 int Scene::translateInstance[] = {
 	-1, -1, -1
 };
@@ -291,6 +292,8 @@ int Scene::saveSceneToFile(const char* filename) {
 			}
 	}
 
+	writeTagAndSizeToFile(LOAD_ASSETPATH_TAG, Resource::getNumGlobalAssetPathsSaveBytes(), f_main);
+	Resource::serializeGlobalAssetPaths(f_main);
 	for (auto pair : TextGeometry::fontCharacterMaps) {
 		if (!pair.second.loaded) continue;
 		writeTagAndSizeToFile(LOAD_FONT_TAG, pair.second.getNumSaveBytes(), f_main);
@@ -391,6 +394,9 @@ int Scene::loadSceneFromFile(const char* filename) {
 			currentScene = *(int*)offset(buffer, o2); // Skip totalBytes and numInstances 
 			o2 += sizeof(int);
 			std::string versionString((char*)offset(buffer, o2));
+		}
+		else if (tag == LOAD_ASSETPATH_TAG) {
+			Resource::deserializeGlobalAssetPaths(buffer, o);
 		}
 		else {
 			printf("Unknown tag %d encountered while loading scene. Skipping %d bytes.\n", tag, numBytes);

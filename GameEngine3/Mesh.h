@@ -44,6 +44,7 @@ public:
 	virtual int saveInstanceToFile(FILE* file);
 	virtual int loadInstanceFromFile(void* data, int offset = 0);
 
+	virtual void finalizeLoad(inst_conv_map* conversionMap);
 	virtual int getNumSaveBytes();
 };
 

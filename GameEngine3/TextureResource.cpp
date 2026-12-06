@@ -253,10 +253,14 @@ int ImageResource::loadInstanceFromFile(void* data, int off) {
 	memcpy(GLTextureParameters, offset(data, o), sizeof(GLenum) * 4);
 	o += sizeof(GLenum) * 4;
 
-	loadFromFile(filePath, typeLoadFile);
 
 
 	return o - off;
+}
+
+void ImageResource::finalizeLoad(inst_conv_map* conversionMap) {
+	Resource::finalizeLoad(conversionMap);
+	if (filePath.length() > 0) loadFromFile(filePath, typeLoadFile);
 }
 
 int ImageResource::getNumSaveBytes() {

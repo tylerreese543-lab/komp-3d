@@ -42,22 +42,24 @@ int Audio::loadInstanceFromFile(void* data, int off) {
 int AudioTrack::serializeToFile(FILE* file) {
     int offset = 0;
 
-	offset += fwrite(filePath.c_str(), sizeof(char), filePath.length() + 1, file);
+
+    uint64_t path = Resource::hashAssetPath(filePath);
+	offset += fwrite(&path, sizeof(uint64_t), 1, file);
 
 	return offset;
 }
 
 int AudioTrack::deserializeFromFile(void* data, int off) {
 	int o = off;
-	std::string filePath = std::string((char*)offset(data, o));
-	o += filePath.length() + 1;
+	std::string filePath = Resource::getPathFromID(*(uint64_t*)offset(data, o));
+	o += sizeof(uint64_t);
 	Audio::loadSound(filePath);
 
     return o;
 }
 
 int AudioTrack::getNumSaveBytes() {
-	return filePath.length() + 1;
+    return sizeof(uint64_t);
 }
 
 void Audio::loadSound(std::string filePath) {

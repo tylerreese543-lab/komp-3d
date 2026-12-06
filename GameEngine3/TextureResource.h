@@ -37,6 +37,8 @@ public:
 	int getImageBufferLength();
 	int getNumChannels();
 	
+
+	virtual void finalizeLoad(inst_conv_map* conversionMap);
 	void getLoadTypesFramebuffer(int* dataType);
 	virtual Instance* clone_this();
 

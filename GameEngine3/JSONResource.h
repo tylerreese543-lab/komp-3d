@@ -108,9 +108,8 @@ public:
 };
 class JSONResource : public Resource
 {
-
+	bool load;
 public:
-
 	//Automatically loads a JSON file when scene is loaded from file
 	bool autoLoadFromFile;
 
@@ -131,6 +130,8 @@ public:
 
 	virtual Instance* clone_this();
 
+
+	virtual void finalizeLoad(inst_conv_map* conversionMap);
 	virtual int saveInstanceToFile(FILE* file);
 	virtual int loadInstanceFromFile(void* data, int off = 0);
 	virtual int getNumSaveBytes();

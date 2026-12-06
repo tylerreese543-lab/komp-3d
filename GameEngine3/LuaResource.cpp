@@ -1030,10 +1030,7 @@ int LuaResource::loadInstanceFromFile(void* data, int off) {
 	o += sourceLength + 1;
 	debug_log("Loaded script source: %s\n", source);
 
-	//Auto-load from file if there is a filepath && we are in the editor
-	if (filePath.length() > 0) {
-		loadFromFile(filePath);
-	}
+	//Auto-load from file if there is a filepath && we are in the edito
 
 	return o - off; // Return 0 to indicate success
 }
@@ -1047,7 +1044,11 @@ int LuaResource::getNumSaveBytes() {
 }
 
 void LuaResource::finalizeLoad(inst_conv_map* conversionMap) {
-	Instance::finalizeLoad(conversionMap);
+	Resource::finalizeLoad(conversionMap);
+
+	if (filePath.length() > 0) {
+		loadFromFile(filePath);
+	}
 	if (source && strlen(source) > 0 && !isEditorIntrinsic) {
 		loadScript();
 	}

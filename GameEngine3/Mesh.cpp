@@ -368,8 +368,15 @@ int Geometry::loadInstanceFromFile(void* data, int off) {
 	memcpy(&autoCreateSmoothedNormals, offset(data, o), sizeof(bool));
 	o += sizeof(bool);
 	//TODO: store/load importer flags/mesh ID but for now just use the defaults
-	loadFromFile(filePath);
 	return o - off;
+}
+
+void Geometry::finalizeLoad(inst_conv_map* conversionMap) {
+	Resource::finalizeLoad(conversionMap);
+
+	if (filePath.length() > 0) {
+		loadFromFile(filePath);
+	}
 }
 
 int Mesh::distanceQsortCompareFunction(const void* a, const void* b) {

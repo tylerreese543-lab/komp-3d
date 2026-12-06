@@ -331,7 +331,8 @@ int Font::serializeToFile(FILE* file) {
 
 	int offset = 0;
 	offset += fwrite(&fontSize, sizeof(int), 1, file);
-	offset += fwrite(filepath.c_str(), sizeof(char), filepath.length() + 1, file);
+    uint64_t path = Resource::hashAssetPath(filepath);
+	offset += fwrite(&path, sizeof(uint64_t), 1, file);
 
     return offset;
 }
@@ -342,17 +343,15 @@ int Font::deserializeFromFile(void* data, int off) {
     int fontSize = 0;
     memcpy(&fontSize, (char*)offset(data, o), sizeof(int));
     o += sizeof(int);
-    int length = strlen((char*)offset(data, o)) + 1;
-    char* filePathBuffer = new char[length];
-    strcpy_s(filePathBuffer, length, (char*)offset(data, o));
-   std::string filepath = std::string(filePathBuffer);
-    o += length * sizeof(char);
+
+    std::string filepath = Resource::getPathFromID(*(uint64_t*)offset(data, o));
+    o += sizeof(uint64_t);
     TextGeometry::loadFont(filepath);
     return o - off;
 }
 
 int Font::getNumSaveBytes() {
-    return sizeof(int) + filepath.length() + 1;
+    return sizeof(int) + sizeof(uint64_t);
 }
 
 void TextGeometry::setupRenderSettings(bool transparent, bool backfaceCulling) {

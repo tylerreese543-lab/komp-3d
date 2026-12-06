@@ -7,6 +7,7 @@ const std::string JSONObject::luaExpName = "JSON";
 JSONResource::JSONResource() : Resource() {
 	name = "JSONResource";
 	type = InstanceType_JSONResource;
+	load = false;
 }
 JSONObject::JSONObject(nlohmann::json _data) : JSONObject() {
 	setData(_data);
@@ -28,6 +29,7 @@ void JSONResource::saveToFile(std::string filepath) {
 JSONObject::JSONObject() {
 	dataPtr = nlohmann::json::json_pointer("");
 	isProxy = false;
+
 }
 
 void JSONObject::makeRoot() {
@@ -232,14 +234,26 @@ int JSONResource::loadInstanceFromFile(void* data, int off) {
 		char* jsonStringData = (char*)offset(data, o);
 		std::string jsonString(jsonStringData, jsonStringLength);
 		getJSON().loadFromString(jsonString);
+
+		load = false;
 	}
 	else {
-		loadFromFile(filePath);
+		load = true;
 	}
 	o += jsonStringLength;
 	return o - off;
 }
 
+
+void JSONResource::finalizeLoad(inst_conv_map* conversionMap) {
+	Resource::finalizeLoad(conversionMap);
+
+	if (load) {
+		loadFromFile(filePath);
+	}
+
+	load = false;
+}
 int JSONResource::getNumSaveBytes() {
 	int size = Resource::getNumSaveBytes();
 	size += sizeof(bool); // autoLoadFromFile
