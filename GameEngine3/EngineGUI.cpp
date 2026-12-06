@@ -509,11 +509,11 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 			ImGui::Text("Texture Targets");
 
 			for (int i = 0; i < ImageResource::GUI_NUM_TEXTURE_SLOTS - 1; i++) {
-				ImGui::Checkbox((std::string("Use ") + ImageResource::textureTypeNames[i + 1]).c_str(), &m->textureUseFlags[i]);
+				ImGui::Checkbox(("Use " + ImageResource::textureTypeNames[ImageResource::textureTypeEnums[i + 1]] + " Map").c_str(), & m->textureUseFlags[i]);
 				renderTooltipForItem(IDS_IATTR_GEOMETRY);
 			}
 			for (int i = 0; i < ImageResource::GUI_NUM_TEXTURE_SLOTS - 1; i++) {
-				if (DrawEyeDropper(ImageResource::textureTypeNames[i + 1] + " Map", inst, m->getTextureInstanceId(i), i + 1)) {
+				if (DrawEyeDropper(ImageResource::textureTypeNames[ImageResource::textureTypeEnums[i + 1]] + " Map", inst, m->getTextureInstanceId(i), i + 1)) {
 					fullyCancelEyeDropper = true;
 				}
 
@@ -585,8 +585,8 @@ void EngineGUI::DrawInspectorPanel(Instance* inst) {
 					currentSelectionDropdown = ((ImageResource*)inst)->textureType + 1;
 				}
 
-				if (DrawDropdown("Texture Port", (std::string*)ImageResource::textureTypeNames, eMaterialTexture_MAX + 1) != -1) {
-					imgRes->textureType = currentSelectionDropdown - 1;
+				if (DrawDropdown("Texture Port", (std::string*)ImageResource::textureTypeNames, ImageResource::GUI_NUM_TEXTURE_SLOTS) != -1) {
+					imgRes->textureType = ImageResource::textureTypeEnums[currentSelectionDropdown - 1];
 					imgRes->loadFromFile(imgRes->filePath);
 				}
 			}
