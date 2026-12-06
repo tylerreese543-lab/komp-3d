@@ -43,7 +43,7 @@ int AudioTrack::serializeToFile(FILE* file) {
     int offset = 0;
 
 
-    uint64_t path = Resource::hashAssetPath(filePath);
+    uint64_t path = VirtualFileSystem::hashAssetPath(filePath);
 	offset += fwrite(&path, sizeof(uint64_t), 1, file);
 
 	return offset;
@@ -51,7 +51,7 @@ int AudioTrack::serializeToFile(FILE* file) {
 
 int AudioTrack::deserializeFromFile(void* data, int off) {
 	int o = off;
-	std::string filePath = Resource::getPathFromID(*(uint64_t*)offset(data, o));
+	std::string filePath = VirtualFileSystem::getFilePathFromID(*(uint64_t*)offset(data, o));
 	o += sizeof(uint64_t);
 	Audio::loadSound(filePath);
 
@@ -93,7 +93,7 @@ void AudioTrack::loadWAV(std::string filepath) {
     
 	AudioFile<short> audioFile;
     
-    if (!audioFile.load(Resource::resolveFilePath(filePath))) {
+    if (!audioFile.load(VirtualFileSystem::resolveFilePath(filePath))) {
 		debug_log("Error: file %s does not exist or loaded with errors.\n", filepath.c_str());
         return;
     }
@@ -125,7 +125,7 @@ generateAudioBuffer(interleaved.data(), channels);
 void AudioTrack::loadMP3(std::string filepath) {
    this->filePath = filepath;
    	std::vector<short> buffer;
-	std::ifstream a(Resource::resolveFilePath(filePath), std::ios::binary);
+	std::ifstream a(VirtualFileSystem::resolveFilePath(filePath), std::ios::binary);
 
     if (!a) {
         debug_log("Error: file %s does not exist or loaded with errors.\n", filePath.c_str());

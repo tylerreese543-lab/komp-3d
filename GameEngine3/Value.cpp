@@ -1,5 +1,5 @@
 #include "Value.h"
-
+#include "Graphics/GraphicsWrapper.h"
 Value::Value() : Instance() {
 	type = InstanceType_Value;
 	name = "Value";

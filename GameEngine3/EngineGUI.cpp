@@ -107,7 +107,7 @@ void EngineGUI::InitializeEngineGUI() {
 	ImGui_ImplGlfw_InitForOpenGL(Graphics::getInstance()->window, true);
 	ImGui_ImplOpenGL3_Init("#version 330");
 
-	pugi::xml_parse_result result = tooltipsXML.load_file(Resource::resolveFilePath(TOOLTIPS_FILEPATH).c_str());
+	pugi::xml_parse_result result = tooltipsXML.load_file(VirtualFileSystem::resolveFilePath(TOOLTIPS_FILEPATH).c_str());
 
 	if (!result) {
 		wasXMLSuccessful = false;

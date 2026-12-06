@@ -126,13 +126,6 @@ public:
 	virtual void finalizeLoad(inst_conv_map* conversionMap); //Called after the instance has been loaded from file and all children have been loaded. This is useful for setting up any references to other instances that may not have been loaded yet.
 };
 
-void* offset(void* ptr, size_t offset);
-
-//Easier/safer way to write a string to a file than using fwrite directly. Writes the length of the string followed by the string data.
-int write_str(FILE* file, std::string str);
-
-//strs_s -> stringsize_safe
-size_t strs_s(std::string str);
 class Folder : public Instance {
 public:
 	bool storageFolder;

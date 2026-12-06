@@ -58,3 +58,17 @@ void debug_log(const char *format, ...) {
     // Send the formatted string to the Windows debugger
     OutputDebugStringA(buffer);
 }
+
+void* offset(void* ptr, size_t offset) {
+	return (void*)((char*)ptr + offset);
+}
+
+int write_str(FILE* file, std::string str) {
+	int length = str.size() + 1;
+	fwrite(&length, sizeof(int), 1, file);
+	fwrite(str.c_str(), sizeof(char), length, file);
+	return sizeof(int) + length * sizeof(char);
+}
+size_t strs_s(std::string str) {
+	return sizeof(int) + ((str.size() + 1) * sizeof(char));
+}

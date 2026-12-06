@@ -307,6 +307,7 @@ xcopy "$(ProjectDir)assimp-vc143-mt.dll" "$(TargetDir)" /Y /D</Command>
     <ClInclude Include="TextGeometry.h" />
     <ClInclude Include="TextureResource.h" />
     <ClInclude Include="Value.h" />
+    <ClInclude Include="VirtualFileSystem.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\dependencies\IMGUI\imgui.cpp" />
@@ -345,6 +346,7 @@ xcopy "$(ProjectDir)assimp-vc143-mt.dll" "$(TargetDir)" /Y /D</Command>
     <ClCompile Include="TextGeometry.cpp" />
     <ClCompile Include="TextureResource.cpp" />
     <ClCompile Include="Value.cpp" />
+    <ClCompile Include="VirtualFileSystem.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Update="assets\**\*.*">

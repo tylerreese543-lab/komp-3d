@@ -1,5 +1,5 @@
 #include "GameInstance.h"
-
+#include "Graphics/GraphicsWrapper.h"
 int Instance::currentinstanceID = 0;
 std::unordered_map<int, Instance*> Instance::world;
 std::set<Instance*> Instance::destroyQueue;
@@ -258,19 +258,6 @@ int Instance::loadInstanceFromFile(void* data, int off) {
 	return o - off;
 }
 
-void* offset(void* ptr, size_t offset) {
-	return (void*)((char*)ptr + offset);
-}
-
-int write_str(FILE* file, std::string str) {
-	int length = str.size() + 1;
-	fwrite(&length, sizeof(int), 1, file);
-	fwrite(str.c_str(), sizeof(char), length, file);
-	return sizeof(int) + length * sizeof(char);
-}
-size_t strs_s(std::string str) {
-	return sizeof(int) + ((str.size() + 1) * sizeof(char));
-}
 Instance* Instance::registerInstance(Instance* inst, bool clone) {
 	if (inst->registered == false || clone) {
 		inst->registered = true;

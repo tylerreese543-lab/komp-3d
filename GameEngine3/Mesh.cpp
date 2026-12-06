@@ -243,7 +243,7 @@ void Geometry::loadFromFile(std::string filepath, int meshID, int ImporterFlags)
 	if (autoCreateSmoothedNormals) {
 		smoothNormals = aiProcess_GenSmoothNormals | aiProcess_ForceGenNormals;
 	}
-	const aiScene* scene = importer.ReadFile(resolveFilePath(filepath), ImporterFlags | smoothNormals);
+	const aiScene* scene = importer.ReadFile(VirtualFileSystem::resolveFilePath(filepath), ImporterFlags | smoothNormals);
 	if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) {
 		std::cout << "ERROR::ASSIMP::" << importer.GetErrorString() << std::endl;
 		return;
@@ -261,7 +261,7 @@ void Geometry::loadFromFile(std::string filepath, std::string meshName, int Impo
 	if (autoCreateSmoothedNormals) {
 		smoothNormals = aiProcess_GenSmoothNormals | aiProcess_ForceGenNormals;
 	}
-	const aiScene* scene = importer.ReadFile(resolveFilePath(filepath), ImporterFlags | smoothNormals);
+	const aiScene* scene = importer.ReadFile(VirtualFileSystem::resolveFilePath(filepath), ImporterFlags | smoothNormals);
 	if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode) {
 		std::cout << "ERROR::ASSIMP::" << importer.GetErrorString() << std::endl;
 		return;

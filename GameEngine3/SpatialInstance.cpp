@@ -1,7 +1,7 @@
 #include "SpatialInstance.h"
 
 
-
+#include "Graphics/GraphicsWrapper.h"
 Transform::Transform() {
 	position = vec3(0, 0, 0);
 	rotation = Quaternion();

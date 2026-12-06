@@ -292,8 +292,8 @@ int Scene::saveSceneToFile(const char* filename) {
 			}
 	}
 
-	writeTagAndSizeToFile(LOAD_ASSETPATH_TAG, Resource::getNumGlobalAssetPathsSaveBytes(), f_main);
-	Resource::serializeGlobalAssetPaths(f_main);
+	writeTagAndSizeToFile(LOAD_ASSETPATH_TAG, VirtualFileSystem::getNumGlobalAssetPathsSaveBytes(), f_main);
+	VirtualFileSystem::serializeGlobalAssetPaths(f_main);
 	for (auto pair : TextGeometry::fontCharacterMaps) {
 		if (!pair.second.loaded) continue;
 		writeTagAndSizeToFile(LOAD_FONT_TAG, pair.second.getNumSaveBytes(), f_main);
@@ -325,7 +325,7 @@ int Scene::loadSceneFromFile(const char* filename) {
 	inst_conv_map instanceIdConversionMap; // Map to store old ID to new ID mapping
 	instanceIdConversionMap[-1] = -1; //Ensure that empty ports remain empty.
 	FILE* f_main;
-	fopen_s(&f_main, Resource::resolveFilePath(filename).c_str(), "rb");
+	fopen_s(&f_main, VirtualFileSystem::resolveFilePath(filename).c_str(), "rb");
 
 	fseek(f_main, 0, SEEK_END);
     long totalFileSize = ftell(f_main);
@@ -396,7 +396,7 @@ int Scene::loadSceneFromFile(const char* filename) {
 			std::string versionString((char*)offset(buffer, o2));
 		}
 		else if (tag == LOAD_ASSETPATH_TAG) {
-			Resource::deserializeGlobalAssetPaths(buffer, o);
+			VirtualFileSystem::deserializeGlobalAssetPaths(buffer, o);
 		}
 		else {
 			printf("Unknown tag %d encountered while loading scene. Skipping %d bytes.\n", tag, numBytes);

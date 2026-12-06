@@ -22,7 +22,7 @@ int FileStream::open(std::string filepath) {
 
 	filePath = filepath;
 	isNew = !fileMode && std::filesystem::exists(concatenatedFilePath());
-	fopen_s(&file, Resource::resolveFilePath(concatenatedFilePath()).c_str(), fileMode ? "rb" : "wb");
+	fopen_s(&file, VirtualFileSystem::resolveFilePath(concatenatedFilePath()).c_str(), fileMode ? "rb" : "wb");
 	if (!file) {
 		opened = false;
 		reachedReadError = true;

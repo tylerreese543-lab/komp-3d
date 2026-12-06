@@ -7,7 +7,7 @@ void Font::loadFromFile(std::string filepath, unsigned int fontSize) {
     this->fontSize = fontSize;
 	this->filepath = filepath;
     FT_Face face;
-    if (FT_New_Face(ft, Resource::resolveFilePath(filepath).c_str(), 0, &face)) {
+    if (FT_New_Face(ft, VirtualFileSystem::resolveFilePath(filepath).c_str(), 0, &face)) {
         std::cerr << "ERROR::FREETYPE: Failed to load font" << std::endl;
         return;
     }
@@ -331,7 +331,7 @@ int Font::serializeToFile(FILE* file) {
 
 	int offset = 0;
 	offset += fwrite(&fontSize, sizeof(int), 1, file);
-    uint64_t path = Resource::hashAssetPath(filepath);
+    uint64_t path = VirtualFileSystem::hashAssetPath(filepath);
 	offset += fwrite(&path, sizeof(uint64_t), 1, file);
 
     return offset;
@@ -344,7 +344,7 @@ int Font::deserializeFromFile(void* data, int off) {
     memcpy(&fontSize, (char*)offset(data, o), sizeof(int));
     o += sizeof(int);
 
-    std::string filepath = Resource::getPathFromID(*(uint64_t*)offset(data, o));
+    std::string filepath = VirtualFileSystem::getFilePathFromID(*(uint64_t*)offset(data, o));
     o += sizeof(uint64_t);
     TextGeometry::loadFont(filepath);
     return o - off;

@@ -151,7 +151,7 @@ void ImageResource::loadFromFile(std::string filepath, GLenum fileType) {
 		channels = 3;
 		break;
 	}
-	Data = stbi_load(resolveFilePath(filePath).c_str(), &width, &height, &Channels, channels);
+	Data = stbi_load(VirtualFileSystem::resolveFilePath(filePath).c_str(), &width, &height, &Channels, channels);
 	
 	if (!Data) {
 		printf("ERROR: Couldn't load texture: %s", stbi_failure_reason());

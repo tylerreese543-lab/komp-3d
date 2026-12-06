@@ -3,6 +3,7 @@
 #include "graphics_include.h"
 #include <stdlib.h>
 #include <stdarg.h>
+#include <string>
 //basic functions made easier to use for graphics. More to come
 
 int getSizeOfType(GLenum type);
@@ -10,7 +11,13 @@ void setMat4Row(float* array, float f0, float f1, float f2, float f3);
 void setMat3Row(float* array, float f0, float f1, float f2);
 void debug_log(const char* format, ...);
 //void multMat4(float* arrays, float* arr0, float* r1); Deleted - matrix.h added
+void* offset(void* ptr, size_t offset);
 
+//Easier/safer way to write a string to a file than using fwrite directly. Writes the length of the string followed by the string data.
+int write_str(FILE* file, std::string str);
+
+//strs_s -> stringsize_safe
+size_t strs_s(std::string str);
 //VBO indices for the 'Mesh' class
 enum {
 	eVBO_Positions = 0,
