@@ -198,8 +198,8 @@ void Mesh::render(Camera* camera, bool transparent, int renderLayerTarget) {
 
 	
 	Geometry* g = (Geometry*)getInstanceById(geometry);
-
-		if (!isInstanceOf(g->type, InstanceType_Geometry)) return;
+	if (!g) return;
+	if (!isInstanceOf(g->type, InstanceType_Geometry)) return;
 	if (g->vao == 0 || VAODirty || g->vaoDirty) {
 		g->generateVAO(&program->layout);
 		VAODirty = false;
