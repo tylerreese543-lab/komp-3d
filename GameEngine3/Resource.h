@@ -13,6 +13,8 @@ protected:
 	uint64_t hashedAssetID;
 public:
 
+
+	static uint64_t qhash(uint64_t instanceID, uint64_t seed = 0);
 	static uint64_t hashAssetPath(std::string path);
 	static std::string getPathFromID(uint64_t id);
 

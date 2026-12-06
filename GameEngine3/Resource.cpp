@@ -13,12 +13,18 @@ uint64_t Resource::nextPath = 0;
 
 uint64_t Resource::hashAssetPath(std::string path) {
 	if (hashedAssetPaths.find(path) == hashedAssetPaths.end()) {
-		hashedAssetPaths[path] = ++nextPath;
+		hashedAssetPaths[path] = qhash(++nextPath, 674);
 	}
 
 	return hashedAssetPaths[path];
 }
 
+uint64_t Resource::qhash(uint64_t instanceID, uint64_t seed) {
+    uint64_t x = instanceID + seed + 0x9e3779b97f4a7c15ULL;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL;
+    return x ^ (x >> 31);
+}
 int Resource::getNumGlobalAssetPathsSaveBytes() {
 	int offset = 0;
 	offset += sizeof(int);
@@ -37,8 +43,6 @@ int Resource::serializeGlobalAssetPaths(FILE* f) {
 	for (auto pair : hashedAssetPaths) {
 		offset += fwrite(pair.first.c_str(), sizeof(char), pair.first.length() + 1, f);
 		offset += fwrite(&pair.second, sizeof(uint64_t), 1, f);
-
-		printf("Saving asset path '%s' to ID %d\n", pair.first.c_str(), pair.second);
 	}
 
 	return offset;
@@ -56,7 +60,6 @@ void Resource::deserializeGlobalAssetPaths(void* data, int off) {
 		o += sizeof(uint64_t);
 
 		dehashedAssetPaths[id] = path;
-		printf("Loading asset path '%s' as ID %d\n", path.c_str(), id);
 	}
 }
 std::string Resource::resolveFilePath(const std::string& path) {
